@@ -1,0 +1,30 @@
+# EAS Build - only upload what's needed
+
+# Exclude everything outside the project
+../**
+~/**
+.Trash/**
+../../.Trash/**
+/Users/**
+
+# Exclude other apps not needed for mobile build
+apps/admin/**
+apps/api/**
+apps/doctor/**
+apps/web/**
+
+# Exclude large/irrelevant dirs
+.git/**
+node_modules/**
+
+# Exclude trash, downloads, desktop
+Trash/**
+Desktop/**
+Downloads/**
+Documents/**
+Pictures/**
+Music/**
+Movies/**
+Library/**
+.trash/**
+.trash-*/**

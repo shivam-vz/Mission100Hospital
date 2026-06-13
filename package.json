@@ -1,0 +1,35 @@
+{
+  "name": "mission100",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mission100 — AI-Powered Preventive Healthcare Platform",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "type-check": "turbo type-check",
+    "test": "turbo test",
+    "db:migrate": "pnpm --filter @mission100/api prisma migrate dev",
+    "db:push": "pnpm --filter @mission100/api prisma db push",
+    "db:seed": "pnpm --filter @mission100/api prisma db seed",
+    "db:studio": "pnpm --filter @mission100/api prisma studio",
+    "clean": "turbo clean && rm -rf node_modules"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "resolutions": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "overrides": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "dependencies": {
+    "mongoose": "^9.6.3",
+    "turbo": "^2.9.17"
+  }
+}

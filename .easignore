@@ -1,0 +1,23 @@
+# EAS Build ignore — restrict to mobile app + shared packages only
+# Exclude everything outside the workspace
+~/**
+.Trash/**
+../**
+
+# Exclude non-mobile apps
+apps/admin/**
+apps/api/**
+apps/doctor/**
+apps/web/**
+
+# Exclude these
+.git/**
+node_modules/**
+plans/**
+docs/**
+
+# Exclude home dir paths that EAS might scan
+../../.Trash/**
+../../Desktop/**
+../../Downloads/**
+../../Documents/**
