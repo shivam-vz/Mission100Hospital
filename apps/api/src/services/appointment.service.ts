@@ -84,7 +84,8 @@ export async function getMyAppointments(userId: string, filters: {
     if (status) query.status = status;
     if (type) query.type = type;
     if (upcoming) {
-        query.date = { $gte: new Date() };
+        // We only rely on status to determine if it's upcoming to avoid timezone edge cases.
+        // PENDING or CONFIRMED appointments are inherently upcoming until marked COMPLETED/CANCELLED.
         query.status = { $in: ['PENDING', 'CONFIRMED'] };
     }
 
@@ -98,13 +99,16 @@ export async function getMyAppointments(userId: string, filters: {
 
     // Batch-fetch doctor info with user names
     const doctors = await Doctor.find({ _id: { $in: doctorIds } })
-        .populate('userId', 'name email')
+        .populate('userId', 'profile')
         .lean();
 
     const doctorMap: Record<string, any> = {};
     for (const doc of doctors) {
+        const profile = (doc.userId as any)?.profile || {};
+        const doctorName = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'Doctor';
         doctorMap[doc._id.toString()] = {
-            doctorName: (doc.userId as any)?.name || 'Doctor',
+            doctorName: doctorName,
+            avatarUrl: profile.avatarUrl,
             specialization: doc.specialization,
             consultationFee: doc.consultationFee,
             rating: doc.rating,

@@ -468,6 +468,10 @@ class ApiClient {
     return this.request<any>('/zoom/meetings', { method: 'POST', body: data });
   }
 
+  getZoomSignature(meetingNumber: string, role: number = 0) {
+    return this.request<any>('/zoom/signature', { method: 'POST', body: { meetingNumber, role } });
+  }
+
   getZoomMeeting(appointmentId: string) {
     return this.request<any>(`/zoom/meetings/${appointmentId}`);
   }

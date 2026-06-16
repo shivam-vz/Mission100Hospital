@@ -35,12 +35,12 @@ export async function updateProfile(userId: string, updateData: Record<string, u
         }
     }
 
-    const update: Record<string, unknown> = { ...userFields };
-    if (Object.keys(profileFields).length > 0) {
-        update.profile = profileFields;
+    const setUpdate: Record<string, unknown> = { ...userFields };
+    for (const [key, value] of Object.entries(profileFields)) {
+        setUpdate[`profile.${key}`] = value;
     }
 
-    const user = await User.findByIdAndUpdate(userId, update, { new: true })
+    const user = await User.findByIdAndUpdate(userId, { $set: setUpdate }, { new: true })
         .select('-passwordHash -fcmToken')
         .lean();
 
@@ -51,7 +51,7 @@ export async function updateProfile(userId: string, updateData: Record<string, u
 export async function updateAvatar(userId: string, avatarUrl: string) {
     const user = await User.findByIdAndUpdate(
         userId,
-        { profile: { avatarUrl } },
+        { $set: { 'profile.avatarUrl': avatarUrl } },
         { new: true }
     ).select('-passwordHash -fcmToken').lean();
     return user;

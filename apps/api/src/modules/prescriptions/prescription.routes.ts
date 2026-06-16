@@ -38,12 +38,21 @@ router.post('/', authenticate, requireDoctor, validate(createPrescriptionSchema)
 // ─── Get My Prescriptions (Patient) ───
 router.get('/my-prescriptions', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const prescriptions = await Prescription.find({ patient: req.user!.id })
-      .populate({ path: 'doctor', populate: { path: 'user', populate: 'profile' } })
-      .populate('consultation')
+    const prescriptions = await Prescription.find({ patientId: req.user!.id })
+      .populate({ path: 'doctorId', populate: { path: 'userId' } })
+      .populate('consultationId')
       .sort({ createdAt: -1 });
 
-    res.json({ success: true, data: prescriptions });
+    const mapped = prescriptions.map(p => {
+      const doc = p.toJSON();
+      return {
+        ...doc,
+        doctor: doc.doctorId ? { ...doc.doctorId, user: doc.doctorId.userId } : null,
+        consultation: doc.consultationId
+      };
+    });
+
+    res.json({ success: true, data: mapped });
   } catch (error) {
     next(error);
   }

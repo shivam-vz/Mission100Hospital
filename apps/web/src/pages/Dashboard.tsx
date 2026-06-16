@@ -1,25 +1,115 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { api } from '../services/api';
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const [firstName, setFirstName] = useState('');
+  const navigate = useNavigate();
+  const { user, refreshUser } = useAuth();
+  const [displayName, setDisplayName] = useState('');
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [locationName, setLocationName] = useState('New York, USA');
+  const [isLocating, setIsLocating] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [latestPrescription, setLatestPrescription] = useState<any>(null);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate('/doctors', { state: { searchQuery: searchQuery.trim() } });
+    } else {
+      navigate('/doctors');
+    }
+  };
+
+  const fetchLocation = () => {
+    if ('geolocation' in navigator) {
+      setIsLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          try {
+            const { latitude, longitude } = position.coords;
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            const data = await response.json();
+            
+            const city = data.address?.city || data.address?.town || data.address?.village || data.address?.county || 'Unknown Location';
+            const country = data.address?.country || '';
+            const state = data.address?.state || '';
+            const pincode = data.address?.postcode || '';
+            const fullAddress = data.display_name || '';
+            
+            let displayLoc = 'Location not found';
+            if (city && country) {
+              displayLoc = `${city}, ${country}`;
+            } else if (city) {
+              displayLoc = city;
+            }
+            setLocationName(displayLoc);
+
+            if (user && displayLoc !== 'Location not found') {
+              try {
+                await api.updateProfile({
+                  city: city !== 'Unknown Location' ? city : undefined,
+                  state: state || country,
+                  address: fullAddress,
+                  pincode: pincode
+                });
+                if (refreshUser) await refreshUser();
+              } catch (err) {
+                console.error("Failed to save location to profile", err);
+              }
+            }
+          } catch (error) {
+            console.error("Error fetching location details:", error);
+            setLocationName('Location Error');
+          } finally {
+            setIsLocating(false);
+          }
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          setLocationName('Location access denied');
+          setIsLocating(false);
+        }
+      );
+    } else {
+      setLocationName('Geolocation unsupported');
+    }
+  };
+
+  useEffect(() => {
+    fetchLocation();
+  }, []);
 
   const heroSlides = [
-    { image: '/hero-slide-1.png', title: 'WORLD-CLASS FACILITIES', subtitle: 'Experience the pinnacle of modern healthcare.' },
-    { image: '/hero-slide-2.png', title: 'ADVANCED TECHNOLOGY', subtitle: 'State-of-the-art diagnostics and treatment.' },
-    { image: '/hero-slide-3.png', title: 'TOP SPECIALISTS', subtitle: 'Consult with globally recognized medical experts.' }
+    { image: '/hero-slide-1.png?v=2', title: 'WORLD-CLASS FACILITIES', subtitle: 'Experience the pinnacle of modern healthcare.' },
+    { image: '/hero-slide-2.png?v=2', title: 'ADVANCED TECHNOLOGY', subtitle: 'State-of-the-art diagnostics and treatment.' },
+    { image: '/hero-slide-3.png?v=2', title: 'TOP SPECIALISTS', subtitle: 'Consult with globally recognized medical experts.' }
   ];
 
   useEffect(() => {
     if (user?.profile?.firstName) {
-      setFirstName(user.profile.firstName);
+      setDisplayName(user.profile.firstName.trim().split(' ')[0]);
+    } else if (user?.email) {
+      setDisplayName(user.email.split('@')[0]);
     } else {
-      setFirstName('Sarah');
+      setDisplayName('Guest');
     }
   }, [user]);
+
+  useEffect(() => {
+    const fetchLatestPrescription = async () => {
+      try {
+        const res = await api.getPrescriptions();
+        if (res.success && res.data && res.data.length > 0) {
+          setLatestPrescription(res.data[0]);
+        }
+      } catch (err) {
+        console.error('Failed to fetch prescription', err);
+      }
+    };
+    fetchLatestPrescription();
+  }, []);
 
   // Auto-play slider
   useEffect(() => {
@@ -44,7 +134,10 @@ export default function Dashboard() {
       <div style={{ padding: '12px 12px 8px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Location Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+        <div 
+          style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+          onClick={fetchLocation}
+        >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
             <circle cx="12" cy="10" r="3"></circle>
@@ -52,7 +145,9 @@ export default function Dashboard() {
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '0.7rem', color: '#6B7280', fontWeight: 600 }}>Current Location</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: '0.9rem', color: '#111827', fontWeight: 800 }}>New York, USA</span>
+              <span style={{ fontSize: '0.9rem', color: '#111827', fontWeight: 800 }}>
+                {isLocating ? 'Locating...' : locationName}
+              </span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
@@ -70,14 +165,20 @@ export default function Dashboard() {
             <div>
               {/* Greeting */}
               <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#111827', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
-                Hi, {firstName}
+                Hi, {displayName}
               </h1>
               {/* Badge */}
               <div style={{
-                display: 'inline-block', background: '#FEF3C7', color: '#92400E',
-                padding: '2px 10px', borderRadius: 16, fontSize: '0.65rem', fontWeight: 800
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', 
+                color: '#FFFFFF',
+                padding: '3px 10px', borderRadius: 16, fontSize: '0.65rem', fontWeight: 800,
+                boxShadow: '0 2px 8px rgba(16,185,129,0.3)'
               }}>
-                Optimal Health
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                Wellness Plus
               </div>
             </div>
           </div>
@@ -98,7 +199,7 @@ export default function Dashboard() {
         </div>
 
         {/* Search Bar */}
-        <div style={{
+        <form onSubmit={handleSearch} style={{
           background: '#FFFFFF',
           borderRadius: 16,
           padding: '12px 16px',
@@ -106,19 +207,21 @@ export default function Dashboard() {
           boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
           border: '1px solid #E5E7EB'
         }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg onClick={handleSearch} style={{ cursor: 'pointer' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input
             type="text"
             placeholder="Search doctors, clinics, specialties..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               flex: 1, border: 'none', outline: 'none', fontSize: '0.9rem',
               color: '#111827', background: 'transparent'
             }}
           />
-        </div>
+        </form>
       </div>
 
       {/* ═══════════════════════════════════════
@@ -191,19 +294,19 @@ export default function Dashboard() {
         marginBottom: 16
       }}>
         {[
-          { label: 'Book\nAppointment', icon: <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>, color: '#22C55E', bg: '#DCFCE7', path: '/appointments' },
-          { label: 'Online\nConsultation', icon: <><path d="M15 10l5-5v14l-5-5v-4z" /><rect x="4" y="5" width="11" height="14" rx="2" ry="2" /></>, color: '#3B82F6', bg: '#DBEAFE', path: '/doctors' },
-          { label: 'Find\nDoctors', icon: <><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3A2 2 0 0 1 12 4v5a5 5 0 0 1-10 0V4a2 2 0 0 1 2.8-1.7z" /><path d="M8 15v5h8v-5" /><circle cx="16" cy="15" r="3" /></>, color: '#1E3A8A', bg: '#DBEAFE', path: '/doctors' },
-          { label: 'View\nPrescription', icon: <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>, color: '#22C55E', bg: '#DCFCE7', path: '/prescriptions' },
-          { label: 'Health\nReports', icon: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></>, color: '#3B82F6', bg: '#DBEAFE', path: '/records' },
-          { label: 'Ask\nMedical AI', icon: <><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><line x1="8" y1="16" x2="8" y2="16" /><line x1="16" y1="16" x2="16" y2="16" /></>, color: '#3B82F6', bg: '#DBEAFE', path: '/ai-assistant' }
+          { label: 'My\nAppointments', icon: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></>, color: '#059669', bg: '#D1FAE5', path: '/appointments' },
+          { label: 'Online\nConsultation', icon: <><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></>, color: '#059669', bg: '#D1FAE5', path: '/doctors' },
+          { label: 'Find\nDoctors', icon: <><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3A2 2 0 0 1 12 4v5a5 5 0 0 1-10 0V4a2 2 0 0 1 2.8-1.7z" /><path d="M8 15v5h8v-5" /><circle cx="16" cy="15" r="3" /></>, color: '#059669', bg: '#D1FAE5', path: '/doctors' },
+          { label: 'View\nPrescriptions', icon: <><path d="M10.5 20.5l-6-6a4.5 4.5 0 0 1 6.5-6.5l6 6a4.5 4.5 0 0 1-6.5 6.5z" /><line x1="15.4" y1="8.6" x2="8.6" y2="15.4" /></>, color: '#059669', bg: '#D1FAE5', path: '/prescriptions' },
+          { label: 'Health\nReports', icon: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></>, color: '#059669', bg: '#D1FAE5', path: '/records' },
+          { label: 'Ask\nMedical AI', icon: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M12 17h.01"></path></>, color: '#059669', bg: '#D1FAE5', path: '/ai-assistant' }
         ].map((item, idx) => (
           <Link key={idx} to={item.path} style={{
             background: '#FFFFFF',
             borderRadius: 16,
             padding: '16px 8px',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12,
-            border: '1px solid rgba(217, 119, 6, 0.2)', // Very subtle golden/bronze border
+            border: '1px solid rgba(16, 185, 129, 0.2)', // Very subtle emerald border
             boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
             cursor: 'pointer',
             textDecoration: 'none'
@@ -219,6 +322,55 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {/* ═══════════════════════════════════════
+          LATEST PRESCRIPTION
+          ═══════════════════════════════════════ */}
+      {latestPrescription && (
+        <div style={{ padding: '0 12px', marginBottom: 16 }}>
+          <div style={{
+            background: '#FFFFFF',
+            borderRadius: 16,
+            padding: '16px',
+            border: '1px solid #E5E7EB',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#D1FAE5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.5 20.5l-6-6a4.5 4.5 0 0 1 6.5-6.5l6 6a4.5 4.5 0 0 1-6.5 6.5z" />
+                    <line x1="15.4" y1="8.6" x2="8.6" y2="15.4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#111827', margin: 0 }}>Prescription by our doctors</h3>
+                  <p style={{ fontSize: '0.75rem', color: '#6B7280', margin: '2px 0 0' }}>
+                    Dr. {latestPrescription.doctor?.user?.profile?.firstName} {latestPrescription.doctor?.user?.profile?.lastName} • {new Date(latestPrescription.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: 12, marginBottom: 12 }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>Diagnosis</div>
+              <div style={{ fontSize: '0.85rem', color: '#64748B' }}>{latestPrescription.diagnosis}</div>
+            </div>
+
+            <Link to="/prescriptions" style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              background: '#F1F5F9', color: '#334155', padding: '12px 0', borderRadius: 12,
+              fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none', width: '100%',
+              transition: 'background 0.2s'
+            }}>
+              View Full Details
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* ═══════════════════════════════════════
           FEATURED DOCTOR — Dr. Souvik Mahapatra
@@ -326,7 +478,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Dr. Souvik Mahapatra' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -453,7 +605,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Ayushi Gangwar' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -580,7 +732,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Shikha Sharma' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -696,7 +848,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Dr. Ujjwal Kumar' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -812,7 +964,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Ms. Laxmi Singh' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -928,7 +1080,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Priyanka Bhagat' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',
@@ -1044,7 +1196,7 @@ export default function Dashboard() {
             </div>
 
             {/* Book Appointment Button */}
-            <Link to="/doctors" style={{
+            <Link to="/doctors" state={{ openBookingFor: 'Mr. Aswin' }} style={{
               width: '100%',
               background: 'linear-gradient(135deg, #10B981, #059669)',
               color: 'white',

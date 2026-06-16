@@ -2,7 +2,7 @@
 // Mission100 — Main App with Routing
 // ═══════════════════════════════════════════════════
 
-import { useMemo } from 'react';
+import { useMemo, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import Landing from './pages/Landing';
@@ -22,9 +22,21 @@ import Happiness from './pages/Happiness';
 import Ayurveda from './pages/Ayurveda';
 import Longevity from './pages/Longevity';
 import MedicalRecords from './pages/MedicalRecords';
-import VideoCall from './pages/VideoCall';
 import SharedDoctorProfile from './pages/SharedDoctorProfile';
 import AppLayout from './components/AppLayout';
+
+// Lazy-load VideoCall to isolate Zoom SDK (depends on React 18, project uses React 19)
+const VideoCall = lazy(() => import('./pages/VideoCall'));
+
+// Fallback while lazy chunks load
+const PageFallback = () => (
+  <div className="phone-frame">
+    <div className="loading-screen">
+      <div className="spinner" />
+      <p>Loading...</p>
+    </div>
+  </div>
+);
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -69,8 +81,10 @@ function AppRoutes() {
         <Route path="/health" element={<HealthHub />} />
         <Route path="/ai-assistant" element={<AIAssistant />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/video-call" element={<VideoCall />} />
       </Route>
+
+      {/* Video Call — full screen, no app shell, lazy-loaded (Zoom SDK isolation) */}
+      <Route path="/video-call" element={<PrivateRoute><Suspense fallback={<PageFallback />}><VideoCall /></Suspense></PrivateRoute>} />
 
       {/* 404 */}
       <Route path="*" element={<Navigate to="/" />} />

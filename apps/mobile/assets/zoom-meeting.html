@@ -208,7 +208,7 @@
             try {
                 const { ZoomMtg } = window;
 
-                ZoomMfg = ZoomMtg; // Fix for SDK bug
+                ZoomMfg = ZoomMtg; // Alias for SDK compatibility
 
                 ZoomMtg.setZoomJSLib('https://source.zoom.us/3.9.5/lib', '/av');
                 ZoomMtg.preLoadWasm();
@@ -267,10 +267,10 @@
                     }
                 };
 
-                // Join the meeting without signature (Zoom SDK handles it)
+                // Join the meeting using the server-generated signature
                 ZoomMtg.join({
                     ...meetingParams,
-                    signature: ''
+                    signature: config.signature || ''
                 });
 
             } catch (err) {

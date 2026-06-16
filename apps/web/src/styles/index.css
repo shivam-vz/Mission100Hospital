@@ -76,8 +76,8 @@
   --border: #E2E8F0;
   --border-light: #F1F5F9;
 
-  /* Layout */
-  --phone-width: 390px;
+  /* Layout — 6.5" Android (412dp × 915dp, adjusted width) */
+  --phone-width: 374px;
   --bottom-nav-height: 70px;
   --status-bar-height: 44px;
   --safe-bottom: 20px;
@@ -139,24 +139,31 @@ body {
   align-items: center;
 }
 
-/* ─── Phone Frame Container ─── */
+/* ─── Phone Frame Container — 6.5" Android (412 × 915 dp) ─── */
 .phone-frame {
   width: var(--phone-width);
   max-width: 100vw;
   height: 100vh;
-  max-height: 844px;
+  max-height: 915px;
   background: var(--bg-app);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.04);
   border-radius: 0;
 }
 
 @media (min-width: 500px) {
   .phone-frame {
-    border-radius: 40px;
-    height: 90vh;
-    border: 8px solid #1a1a1a;
+    /* Rounded corners matching modern Android phones */
+    border-radius: 44px;
+    height: 94vh;
+    max-height: 915px;
+    border: 10px solid #111;
+    /* Subtle inner highlight to simulate glass screen */
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.08) inset,
+      0 0 80px rgba(0, 0, 0, 0.6),
+      0 30px 60px rgba(0, 0, 0, 0.4);
   }
 }
 

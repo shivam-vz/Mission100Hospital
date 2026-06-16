@@ -8,6 +8,9 @@ import { authenticate } from '../../middleware/auth';
 
 const router = Router();
 
+// ─── SDK Signature ───
+router.post('/signature', authenticate, zoomController.generateSignature);
+
 // ─── Meeting CRUD ───
 router.post('/meetings', authenticate, zoomController.createMeeting);
 router.get('/meetings/:appointmentId', authenticate, zoomController.getMeetingDetails);

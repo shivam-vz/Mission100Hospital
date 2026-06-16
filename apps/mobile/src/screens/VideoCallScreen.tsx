@@ -22,7 +22,7 @@ interface MeetingConfig {
   meetingNumber: string;
   meetingPassword: string;
   sdkKey: string;
-  sdkSecret: string;
+  signature: string;
   userName: string;
   userEmail: string;
   isHost: boolean;
@@ -111,7 +111,7 @@ export default function VideoCallScreen({ route, navigation }: any) {
           meetingNumber: joinData.meetingNumber,
           meetingPassword: joinData.meetingPassword,
           sdkKey: joinData.sdkKey,
-          sdkSecret: joinData.sdkSecret,
+          signature: joinData.signature,
           userName: joinData.isHost ? 'Doctor' : 'Patient',
           userEmail: joinData.isHost ? 'doctor@mission100.health' : 'patient@mission100.health',
           isHost: joinData.isHost,

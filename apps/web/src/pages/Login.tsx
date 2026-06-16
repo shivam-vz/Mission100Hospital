@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// Mission100 — Login Page (Premium)
+// Mission100 — Login Page (Phone Frame Format)
 // Email/Password • Google Sign-In • Phone OTP
 // ═══════════════════════════════════════════════════
 
@@ -13,31 +13,23 @@ type AuthMode = 'email' | 'otp' | 'otp-verify';
 export default function Login() {
   const { login, googleLogin, phoneOTPLogin } = useAuth();
 
-  // ─── Mode ───
   const [mode, setMode] = useState<AuthMode>('email');
-
-  // ─── Email/Password ───
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  // ─── Phone OTP ───
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-
-  // ─── Shared ───
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
-  // ─── Email/Password Submit ───
   const handleEmailLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       await login(email, password);
-      // Redirect handled by App.tsx route guard — isAuthenticated becomes true → <Navigate to="/dashboard" />
     } catch (err: any) {
       setError(err.message || 'Invalid email or password.');
     } finally {
@@ -45,7 +37,6 @@ export default function Login() {
     }
   };
 
-  // ─── Phone OTP — Request ───
   const handleRequestOTP = async (e: FormEvent) => {
     e.preventDefault();
     if (!phone || phone.length < 10) {
@@ -56,9 +47,7 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await api.requestOTP(phone.startsWith('+') ? phone : `+91${phone}`);
-      setSuccessMsg(res.otp
-        ? `OTP sent! Dev OTP: ${res.otp}`
-        : 'OTP sent to your phone!');
+      setSuccessMsg(res.otp ? `OTP sent! Dev OTP: ${res.otp}` : 'OTP sent to your phone!');
       setOtpSent(true);
     } catch (err: any) {
       setError(err.message || 'Failed to send OTP. Please try again.');
@@ -67,7 +56,6 @@ export default function Login() {
     }
   };
 
-  // ─── Phone OTP — Verify ───
   const handleVerifyOTP = async (e: FormEvent) => {
     e.preventDefault();
     if (!otp || otp.length !== 6) {
@@ -79,7 +67,6 @@ export default function Login() {
     try {
       const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`;
       await phoneOTPLogin(formattedPhone, otp);
-      // Redirect handled by App.tsx route guard — isAuthenticated becomes true → <Navigate to="/dashboard" />
     } catch (err: any) {
       setError(err.message || 'Invalid OTP. Please try again.');
     } finally {
@@ -87,13 +74,11 @@ export default function Login() {
     }
   };
 
-  // ─── Google Sign-In ───
   const handleGoogleLogin = useCallback(async (credential: string) => {
     setError('');
     setLoading(true);
     try {
       await googleLogin(credential);
-      // Redirect handled by App.tsx route guard — isAuthenticated becomes true → <Navigate to="/dashboard" />
     } catch (err: any) {
       setError(err.message || 'Google sign-in failed. Please try email login.');
     } finally {
@@ -101,12 +86,9 @@ export default function Login() {
     }
   }, [googleLogin]);
 
-  // Initialize Google One Tap / Sign-In
   useEffect(() => {
-    // Load Google Identity Services script
     const scriptId = 'google-identity-script';
     if (document.getElementById(scriptId)) return;
-
     const script = document.createElement('script');
     script.id = scriptId;
     script.src = 'https://accounts.google.com/gsi/client';
@@ -115,10 +97,8 @@ export default function Login() {
     script.onload = () => {
       if (window.google?.accounts?.id) {
         window.google.accounts.id.initialize({
-          client_id: '1089829408269-7q3q3q3q3q3q3q3q3q3q3q3q3q3q3q.apps.googleusercontent.com', // Placeholder — replace with real client ID
-          callback: (response: any) => {
-            handleGoogleLogin(response.credential);
-          },
+          client_id: '1089829408269-7q3q3q3q3q3q3q3q3q3q3q3q3q3q3q.apps.googleusercontent.com',
+          callback: (response: any) => { handleGoogleLogin(response.credential); },
           auto_select: false,
           cancel_on_tap_outside: true,
         });
@@ -131,7 +111,6 @@ export default function Login() {
     if (window.google?.accounts?.id) {
       window.google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // Fallback: try to render button programmatically
           const btnContainer = document.getElementById('google-btn-container');
           if (btnContainer) {
             window.google?.accounts?.id?.renderButton(btnContainer, {
@@ -155,7 +134,12 @@ export default function Login() {
       <div className="auth-screen">
         {/* ─── Header ─── */}
         <div className="auth-header" style={{ paddingBottom: 16 }}>
-          <img src="/logo.png" alt="Mission100 Logo" className="auth-logo" style={{ objectFit: 'contain', background: 'transparent' }} />
+          <img
+            src="/logo.png"
+            alt="Mission100 Logo"
+            className="auth-logo"
+            style={{ objectFit: 'contain', background: 'transparent' }}
+          />
           <h1 className="auth-title">Welcome Back</h1>
           <p className="auth-subtitle">Sign in to Mission100</p>
         </div>
@@ -176,7 +160,7 @@ export default function Login() {
           {/* ─── Mode Tabs ─── */}
           <div style={{
             display: 'flex',
-            background: 'var(--gray-100)',
+            background: 'var(--gray-100, #f1f5f9)',
             borderRadius: 10,
             padding: 3,
             marginBottom: 20,
@@ -194,8 +178,8 @@ export default function Login() {
                   padding: '10px 0',
                   borderRadius: 8,
                   border: 'none',
-                  background: mode === tab.key ? 'var(--white)' : 'transparent',
-                  color: mode === tab.key ? 'var(--green-700)' : 'var(--gray-500)',
+                  background: mode === tab.key ? 'var(--white, #fff)' : 'transparent',
+                  color: mode === tab.key ? 'var(--green-700, #15803D)' : 'var(--gray-500, #64748B)',
                   fontWeight: mode === tab.key ? 600 : 500,
                   fontSize: '0.9rem',
                   cursor: 'pointer',
@@ -227,16 +211,33 @@ export default function Login() {
 
               <div className="form-group">
                 <label className="form-label">Password</label>
-                <input
-                  className="form-input"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  id="login-password"
-                  autoComplete="current-password"
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    className="form-input"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    id="login-password"
+                    autoComplete="current-password"
+                    style={{ paddingRight: 44 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(p => !p)}
+                    style={{
+                      position: 'absolute', right: 12, top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none', border: 'none',
+                      cursor: 'pointer', fontSize: '1rem',
+                      color: 'var(--gray-400, #94a3b8)', padding: 4,
+                    }}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? '🙈' : '👁️'}
+                  </button>
+                </div>
               </div>
 
               <div style={{ textAlign: 'right', marginBottom: 20, fontSize: '0.85rem' }}>
@@ -263,14 +264,11 @@ export default function Login() {
                 <label className="form-label">Phone Number</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <span style={{
-                    display: 'flex',
-                    alignItems: 'center',
+                    display: 'flex', alignItems: 'center',
                     padding: '0 12px',
-                    background: 'var(--gray-100)',
-                    borderRadius: 12,
-                    fontSize: '0.9rem',
-                    fontWeight: 600,
-                    color: 'var(--gray-600)',
+                    background: 'var(--gray-100, #f1f5f9)',
+                    borderRadius: 12, fontSize: '0.9rem',
+                    fontWeight: 600, color: 'var(--gray-600, #475569)',
                     whiteSpace: 'nowrap',
                   }}>
                     +91
@@ -335,26 +333,14 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => { setOtpSent(false); setOtp(''); setError(''); setSuccessMsg(''); }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--gray-500)',
-                    cursor: 'pointer',
-                    fontWeight: 500,
-                  }}
+                  style={{ background: 'none', border: 'none', color: 'var(--gray-500, #64748B)', cursor: 'pointer', fontWeight: 500 }}
                 >
                   ← Change number
                 </button>
                 <button
                   type="button"
                   onClick={handleRequestOTP}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary)',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
+                  style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
                 >
                   Resend OTP
                 </button>
@@ -363,48 +349,34 @@ export default function Login() {
           )}
 
           {/* ─── Divider ─── */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            margin: '24px 0 20px',
-          }}>
-            <div style={{ flex: 1, height: 1, background: 'var(--gray-200)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0 20px' }}>
+            <div style={{ flex: 1, height: 1, background: 'var(--gray-200, #e2e8f0)' }} />
             <span style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
               or continue with
             </span>
-            <div style={{ flex: 1, height: 1, background: 'var(--gray-200)' }} />
+            <div style={{ flex: 1, height: 1, background: 'var(--gray-200, #e2e8f0)' }} />
           </div>
 
           {/* ─── Google Sign-In Button ─── */}
           <button
             type="button"
-            className="btn-google"
             onClick={triggerGoogleSignIn}
             disabled={loading}
             style={{
-              width: '100%',
-              padding: '12px 16px',
-              borderRadius: 12,
-              border: '2px solid var(--gray-200)',
-              background: 'var(--white)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              cursor: 'pointer',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              color: 'var(--gray-700)',
-              transition: 'all 0.2s',
+              width: '100%', padding: '12px 16px', borderRadius: 12,
+              border: '2px solid var(--gray-200, #e2e8f0)',
+              background: 'var(--white, #fff)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+              cursor: 'pointer', fontSize: '0.95rem', fontWeight: 600,
+              color: 'var(--gray-700, #334155)', transition: 'all 0.2s',
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.borderColor = 'var(--gray-300)';
-              e.currentTarget.style.background = 'var(--gray-50)';
+              e.currentTarget.style.borderColor = 'var(--gray-300, #cbd5e1)';
+              e.currentTarget.style.background = 'var(--gray-50, #f8fafc)';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.borderColor = 'var(--gray-200)';
-              e.currentTarget.style.background = 'var(--white)';
+              e.currentTarget.style.borderColor = 'var(--gray-200, #e2e8f0)';
+              e.currentTarget.style.background = 'var(--white, #fff)';
             }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -417,10 +389,7 @@ export default function Login() {
           </button>
 
           {/* Hidden Google button container for fallback rendering */}
-          <div
-            id="google-btn-container"
-            style={{ display: 'none', marginTop: 8, minHeight: 40 }}
-          />
+          <div id="google-btn-container" style={{ display: 'none', marginTop: 8, minHeight: 40 }} />
         </div>
 
         {/* ─── Register Link ─── */}
@@ -429,19 +398,36 @@ export default function Login() {
         </div>
       </div>
 
-      {/* ─── Dev Helper: Auto OTP display in console ─── */}
       <style>{`
         .auth-success {
-          background: var(--green-50);
-          color: var(--green-700);
+          background: var(--green-50, #f0fdf4);
+          color: var(--green-700, #15803D);
           padding: 12px 16px;
           border-radius: 10px;
           font-size: 0.85rem;
           font-weight: 500;
-          border: 1px solid var(--green-200);
+          border: 1px solid var(--green-200, #bbf7d0);
         }
-        .btn-google:active {
-          transform: scale(0.98);
+        .auth-error {
+          background: var(--red-50, #fef2f2);
+          color: var(--red-600, #dc2626);
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-size: 0.85rem;
+          font-weight: 500;
+          border: 1px solid #fecaca;
+        }
+        .auth-footer {
+          padding: 16px 24px;
+          text-align: center;
+          font-size: 0.85rem;
+          color: var(--text-secondary, #64748B);
+          border-top: 1px solid var(--border, #e2e8f0);
+        }
+        .auth-footer a {
+          color: var(--color-primary);
+          font-weight: 600;
+          text-decoration: none;
         }
       `}</style>
     </div>

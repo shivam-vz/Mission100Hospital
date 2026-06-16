@@ -104,10 +104,7 @@ async function seed() {
       qualification: 'Anytime Fitness Gym Trainer and Coach',
       languages: ['Hindi', 'English']
     },
-    { name: 'Dr. Priya Sharma', spec: 'Cardiology', exp: 12, fee: 500, rating: 4.9, avatar: '👩‍⚕️', email: 'priya@mission100.com' },
-    { name: 'Dr. Rahul Verma', spec: 'Dermatology', exp: 8, fee: 400, rating: 4.7, avatar: '👨‍⚕️', email: 'rahul@mission100.com' },
-    { name: 'Dr. Anita Desai', spec: 'Neurology', exp: 15, fee: 700, rating: 4.8, avatar: '👩‍⚕️', email: 'anita@mission100.com' },
-    { name: 'Dr. Suresh Kumar', spec: 'General', exp: 6, fee: 300, rating: 4.6, avatar: '👨‍⚕️', email: 'suresh@mission100.com' },
+
   ];
 
   // Create sample patient

@@ -3,6 +3,7 @@
 // Handles Zoom API integration: create, join, end, cloud recording
 // ═══════════════════════════════════════════════════
 
+import crypto from 'crypto';
 import { ZoomMeeting, Appointment } from '../models';
 import { env } from '../config';
 import logger from '../config/logger';
@@ -242,8 +243,55 @@ export async function getMeetingByZoomId(zoomMeetingId: string) {
     return meeting;
 }
 
-// ─── Join Meeting (Generate Signature) ───
-export async function joinMeeting(appointmentId: string, userId: string, userRole: string) {
+// ─── Generate Zoom Meeting SDK Signature (HMAC-SHA256 JWT) ───
+export function generateZoomSDKSignature(meetingNumber: string, role: number): string {
+    const sdkKey = env.zoomSdkKey;
+    const sdkSecret = env.zoomSdkSecret;
+
+    if (!sdkKey || !sdkSecret) {
+        throw new Error('ZOOM_SDK_KEY and ZOOM_SDK_SECRET must be configured in .env');
+    }
+
+    const iat = Math.round(Date.now() / 1000) - 30; // 30s leeway
+    const exp = iat + 60 * 60 * 2; // 2 hours
+    const tokenExp = iat + 60 * 60 * 2;
+
+    // Build JWT header and payload
+    const header = { alg: 'HS256', typ: 'JWT' };
+    const payload = {
+        sdkKey,
+        mn: meetingNumber,
+        role, // 0 = attendee, 1 = host
+        iat,
+        exp,
+        tokenExp,
+    };
+
+    // Base64url encode
+    const base64UrlEncode = (obj: object) =>
+        Buffer.from(JSON.stringify(obj))
+            .toString('base64')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+
+    const encodedHeader = base64UrlEncode(header);
+    const encodedPayload = base64UrlEncode(payload);
+    const message = `${encodedHeader}.${encodedPayload}`;
+
+    const signature = crypto
+        .createHmac('sha256', sdkSecret)
+        .update(message)
+        .digest('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
+    return `${message}.${signature}`;
+}
+
+// ─── Join Meeting (with Server-Generated Signature) ───
+export async function joinMeeting(appointmentId: string, _userId: string, userRole: string) {
     const meeting = await ZoomMeeting.findOne({ appointmentId }).lean();
     if (!meeting) {
         throw new Error('MEETING_NOT_FOUND');
@@ -261,16 +309,19 @@ export async function joinMeeting(appointmentId: string, userId: string, userRol
     }
 
     const isHost = userRole === 'DOCTOR';
+    const role = isHost ? 1 : 0;
+
+    // Generate a real server-side SDK signature
+    const signature = generateZoomSDKSignature(meeting.zoomMeetingId, role);
 
     return {
         meetingNumber: meeting.zoomMeetingId,
         meetingPassword: meeting.meetingPassword,
         joinUrl: isHost ? meeting.hostJoinUrl : meeting.participantJoinUrl,
         sdkKey: env.zoomSdkKey,
-        sdkSecret: env.zoomSdkSecret,
         isHost,
         status: meeting.status,
-        signature: '', // Client-side SDK generates signature
+        signature,
     };
 }
 

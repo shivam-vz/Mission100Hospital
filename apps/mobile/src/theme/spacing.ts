@@ -4,35 +4,36 @@
 
 export const Spacing = {
     // ─── Base Spacing Unit (4px grid) ───
-    unit: 4,
+    unit: (scaleFactor: number) => Math.round(4 * scaleFactor),
 
     // ─── Spacing Values ───
-    xs: 4,
-    sm: 8,
-    md: 12,
-    lg: 16,
-    xl: 20,
-    xxl: 24,
-    xxxl: 32,
-    huge: 40,
-    mega: 48,
-    massive: 64,
+    xs: (scaleFactor: number) => Math.round(4 * scaleFactor),
+    sm: (scaleFactor: number) => Math.round(8 * scaleFactor),
+    md: (scaleFactor: number) => Math.round(12 * scaleFactor),
+    lg: (scaleFactor: number) => Math.round(16 * scaleFactor),
+    xl: (scaleFactor: number) => Math.round(20 * scaleFactor),
+    xxl: (scaleFactor: number) => Math.round(24 * scaleFactor),
+    xxxl: (scaleFactor: number) => Math.round(32 * scaleFactor),
+    huge: (scaleFactor: number) => Math.round(40 * scaleFactor),
+    mega: (scaleFactor: number) => Math.round(48 * scaleFactor),
+    massive: (scaleFactor: number) => Math.round(64 * scaleFactor),
 
     // ─── Screen Padding ───
-    screenHorizontal: 24,
-    screenTop: 16,
-    screenBottom: 24,
+    screenHorizontal: (scaleFactor: number) => Math.round(24 * scaleFactor),
+    screenTop: (scaleFactor: number) => Math.round(16 * scaleFactor),
+    screenBottom: (scaleFactor: number) => Math.round(24 * scaleFactor),
 
     // ─── Card Padding ───
-    cardPadding: 20,
-    cardPaddingSmall: 16,
-    cardPaddingLarge: 24,
+    cardPadding: (scaleFactor: number) => Math.round(20 * scaleFactor),
+    cardPaddingSmall: (scaleFactor: number) => Math.round(16 * scaleFactor),
+    cardPaddingLarge: (scaleFactor: number) => Math.round(24 * scaleFactor),
 
     // ─── Section Spacing ───
-    sectionGap: 24,
-    itemGap: 16,
-    listItemGap: 12,
+    sectionGap: (scaleFactor: number) => Math.round(24 * scaleFactor),
+    itemGap: (scaleFactor: number) => Math.round(16 * scaleFactor),
+    listItemGap: (scaleFactor: number) => Math.round(12 * scaleFactor),
 };
+
 
 export const Layout = {
     // ─── Border Radius ───

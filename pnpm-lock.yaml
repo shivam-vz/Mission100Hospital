@@ -164,6 +164,9 @@ importers:
       '@mission100/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@zoom/meetingsdk':
+        specifier: ^6.1.0
+        version: 6.1.0(lodash@4.18.1)(react-dom@19.2.3(react@19.2.3))(react-redux@9.3.0(@types/react@19.2.16)(react@19.2.3)(redux@5.0.1))(react@19.2.3)(redux-thunk@3.1.0(redux@5.0.1))(redux@5.0.1)
       react:
         specifier: 19.2.3
         version: 19.2.3
@@ -195,12 +198,6 @@ importers:
       '@expo/metro-runtime':
         specifier: ^56.0.13
         version: 56.0.13(@expo/log-box@56.0.12)(expo@56.0.8)(react-dom@19.2.3(react@19.2.3))(react-native@0.85.3(@babel/core@7.29.7)(@types/react@19.2.16)(react@19.2.3))(react@19.2.3)
-      '@mission100/types':
-        specifier: workspace:*
-        version: link:../../packages/types
-      '@mission100/utils':
-        specifier: workspace:*
-        version: link:../../packages/utils
       '@react-navigation/bottom-tabs':
         specifier: ^7.0.0
         version: 7.16.2(@react-navigation/native@7.2.5(react-native@0.85.3(@babel/core@7.29.7)(@types/react@19.2.16)(react@19.2.3))(react@19.2.3))(react-native-safe-area-context@5.8.0(react-native@0.85.3(@babel/core@7.29.7)(@types/react@19.2.16)(react@19.2.3))(react@19.2.3))(react-native-screens@4.25.2(react-native@0.85.3(@babel/core@7.29.7)(@types/react@19.2.16)(react@19.2.3))(react@19.2.3))(react-native@0.85.3(@babel/core@7.29.7)(@types/react@19.2.16)(react@19.2.3))(react@19.2.3)
@@ -292,6 +289,9 @@ importers:
       '@mission100/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@zoom/meetingsdk':
+        specifier: ^6.1.0
+        version: 6.1.0(lodash@4.18.1)(react-dom@19.2.3(react@19.2.3))(react-redux@9.3.0(@types/react@19.2.16)(react@19.2.3)(redux@5.0.1))(react@19.2.3)(redux-thunk@3.1.0(redux@5.0.1))(redux@5.0.1)
       react:
         specifier: 19.2.3
         version: 19.2.3
@@ -1825,6 +1825,16 @@ packages:
     resolution: {integrity: sha512-A9gOqLdi6cV4ibazAjcQufGj0B1y/vDqYrcuP6d/6x8P27gRS8643Dj9o1dEKtB6O7fwxb2FgBmJS2mX7gpvdw==}
     engines: {node: '>=14.6'}
 
+  '@zoom/meetingsdk@6.1.0':
+    resolution: {integrity: sha512-mqziZ9jxXOQKVracpXRvPqd3fFcrIaBefn3DFrEzN5cfnV/uYHsIv/igHisre9iiW5rxaTbgzeOyRXZXM8BBgw==}
+    peerDependencies:
+      lodash: ^4.17.23
+      react: 19.2.3
+      react-dom: 19.2.3
+      react-redux: 8.1.2
+      redux: 4.2.1
+      redux-thunk: 2.4.2
+
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
@@ -3214,6 +3224,9 @@ packages:
 
   lodash.throttle@4.1.1:
     resolution: {integrity: sha512-wIkUCfVKpVsWo3JSZlc+8MB5it+2AN5W8J7YVMST30UrvcQNZ1Okbj+rbVniijTWE6FGYy4XJq/rHkas8qJMLQ==}
+
+  lodash@4.18.1:
+    resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
   log-symbols@2.2.0:
     resolution: {integrity: sha512-VeIAFslyIerEJLXHziedo2basKbMKtTw3vfn5IzG0XTjhAVEJyNHnL2p7vc+wBDSdQuUpNw3M2u6xb9QsAY5Eg==}
@@ -6225,6 +6238,15 @@ snapshots:
 
   '@xmldom/xmldom@0.9.10': {}
 
+  '@zoom/meetingsdk@6.1.0(lodash@4.18.1)(react-dom@19.2.3(react@19.2.3))(react-redux@9.3.0(@types/react@19.2.16)(react@19.2.3)(redux@5.0.1))(react@19.2.3)(redux-thunk@3.1.0(redux@5.0.1))(redux@5.0.1)':
+    dependencies:
+      lodash: 4.18.1
+      react: 19.2.3
+      react-dom: 19.2.3(react@19.2.3)
+      react-redux: 9.3.0(@types/react@19.2.16)(react@19.2.3)(redux@5.0.1)
+      redux: 5.0.1
+      redux-thunk: 3.1.0(redux@5.0.1)
+
   abort-controller@3.0.0:
     dependencies:
       event-target-shim: 5.0.1
@@ -7883,6 +7905,8 @@ snapshots:
   lodash.once@4.1.1: {}
 
   lodash.throttle@4.1.1: {}
+
+  lodash@4.18.1: {}
 
   log-symbols@2.2.0:
     dependencies:

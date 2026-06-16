@@ -13,6 +13,35 @@ function errorResponse(res: Response, status: number, code: string, message: str
     res.status(status).json({ success: false, error: message, code });
 }
 
+// ─── Generate SDK Signature ───
+// POST /api/zoom/signature
+export async function generateSignature(req: Request, res: Response, next: NextFunction) {
+    try {
+        const { meetingNumber, role = 0 } = req.body;
+
+        if (!meetingNumber) {
+            errorResponse(res, 400, 'MISSING_PARAMS', 'meetingNumber is required.');
+            return;
+        }
+
+        const signature = zoomService.generateZoomSDKSignature(
+            String(meetingNumber),
+            Number(role) // 0 = attendee, 1 = host
+        );
+
+        res.json({
+            success: true,
+            data: {
+                signature,
+                sdkKey: process.env.ZOOM_SDK_KEY || '',
+            },
+        });
+    } catch (error: any) {
+        logger.error('Generate signature error:', error);
+        next(error);
+    }
+}
+
 // ─── Create Meeting ───
 // POST /api/zoom/meetings
 export async function createMeeting(req: Request, res: Response, next: NextFunction) {

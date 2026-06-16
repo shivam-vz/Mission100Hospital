@@ -10,11 +10,13 @@ const getBaseUrl = () => {
   const extraUrl = Constants.expoConfig?.extra?.apiBaseUrl;
   if (extraUrl) return extraUrl;
 
-  // Fallback for local development
+  // Fallback for local development (Using your Mac's local IP address)
+  // This allows physical devices on the same WiFi to connect to the backend
   if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:4000/api';
+    // If using an emulator you can keep 10.0.2.2, but 192.168.1.2 works for both emulators and real devices
+    return 'http://192.168.1.2:4000/api';
   }
-  return 'http://localhost:4000/api';
+  return 'http://192.168.1.2:4000/api';
 };
 
 export const api = axios.create({
