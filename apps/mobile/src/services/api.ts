@@ -14,9 +14,9 @@ const getBaseUrl = () => {
   // This allows physical devices on the same WiFi to connect to the backend
   if (Platform.OS === 'android') {
     // If using an emulator you can keep 10.0.2.2, but 192.168.1.2 works for both emulators and real devices
-    return 'http://192.168.1.2:4000/api';
+    return 'https://mission100hospital.onrender.com/api';
   }
-  return 'http://192.168.1.2:4000/api';
+  return 'https://mission100hospital.onrender.com/api';
 };
 
 export const api = axios.create({

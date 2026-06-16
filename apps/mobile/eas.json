@@ -7,14 +7,14 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "node": "20.0.0",
+      "node": "20.11.0",
       "pnpm": "9.15.0",
       "android": {
         "buildType": "apk",
         "gradleCommand": ":app:assembleDebug"
       },
       "env": {
-        "API_BASE_URL": "http://192.168.1.2:4000/api"
+        "API_BASE_URL": "https://mission100hospital.onrender.com/api"
       }
     },
     "preview": {

@@ -47,7 +47,7 @@ router.get('/my-prescriptions', authenticate, async (req: Request, res: Response
       const doc = p.toJSON();
       return {
         ...doc,
-        doctor: doc.doctorId ? { ...doc.doctorId, user: doc.doctorId.userId } : null,
+        doctor: doc.doctorId ? { ...doc.doctorId, user: (doc.doctorId as any).userId } : null,
         consultation: doc.consultationId
       };
     });
