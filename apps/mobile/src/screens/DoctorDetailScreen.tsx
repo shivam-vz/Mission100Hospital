@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Share, Platform, SafeAreaView } from 'react-native';
 import { api } from '../services/api';
-import { useResponsiveScale } from '../hooks/useResponsiveScale';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 export default function DoctorDetailScreen({ route, navigation }: any) {
-  const { spacing, fontSize, radius } = useResponsiveScale();
   const { doctorId, doctor } = route.params || {};
-  const name = doctor ? `${doctor.user?.profile?.firstName} ${doctor.user?.profile?.lastName}` : 'Dr. Souvik Mahapatra';
+  const name = doctor ? `Dr. ${doctor.user?.profile?.firstName} ${doctor.user?.profile?.lastName}` : 'Dr. Souvik Mahapatra';
   const avatarUrl = doctor?.user?.profile?.avatarUrl;
   const isImageUrl = avatarUrl && (avatarUrl.startsWith('/') || avatarUrl.startsWith('http'));
-  const image = isImageUrl ? { uri: avatarUrl } : require('../../assets/doctor_1.png');
+  const image = isImageUrl ? { uri: avatarUrl } : { uri: `https://ui-avatars.com/api/?name=${doctor?.user?.profile?.firstName || 'S'}&background=E2E8F0&color=334155` };
+  
   const specialty = doctor?.specialization || doctor?.specialty || 'General Physician';
   const experience = doctor?.experience || 5;
   const rating = doctor?.rating || 4.9;
@@ -48,111 +50,328 @@ export default function DoctorDetailScreen({ route, navigation }: any) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing(24), paddingTop: spacing(60), backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={{ fontSize: fontSize(16), color: '#3B82F6', fontWeight: '600' }}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A' }}>Doctor Profile</Text>
-          <View style={{ width: spacing(24) }} />
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Doctor Profile</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView style={styles.scrollView}>
+        {/* Profile Card */}
+        <View style={styles.profileHeader}>
+          <Image source={image} style={styles.avatar} />
+          <Text style={styles.doctorName}>{name}</Text>
+          <Text style={styles.doctorSpecialty}>{specialty} • {experience} Yrs Exp</Text>
+          
+          {qualification ? (
+            <View style={styles.qualificationBadge}>
+              <Text style={styles.qualificationText}>{qualification}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statIcon}>⭐</Text>
+              <Text style={styles.statValue}>{rating}</Text>
+              <Text style={styles.statLabel}>Rating</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statIcon}>👥</Text>
+              <Text style={styles.statValue}>1k+</Text>
+              <Text style={styles.statLabel}>Patients</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statIcon}>💬</Text>
+              <Text style={styles.statValue}>120</Text>
+              <Text style={styles.statLabel}>Reviews</Text>
+            </View>
+          </View>
         </View>
-        <ScrollView style={{ flex: 1 }}>
-          <View style={{ alignItems: 'center', padding: spacing(32), backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
-            <Image source={image} style={{ width: spacing(100), height: spacing(100), borderRadius: radius(50), marginBottom: spacing(16), borderWidth: 3, borderColor: '#E0F2FE' }} />
-            <Text style={{ fontSize: fontSize(24), fontWeight: '800', color: '#0F172A' }}>{name}</Text>
-            <Text style={{ fontSize: fontSize(16), color: '#64748B', marginTop: spacing(4), marginBottom: spacing(24) }}>{specialty} • {experience} Yrs Exp</Text>
-            {qualification ? (
-              <View style={{ marginTop: spacing(6), backgroundColor: '#D1FAE5', paddingHorizontal: spacing(12), paddingVertical: spacing(4), borderRadius: radius(12) }}>
-                <Text style={{ fontSize: fontSize(13), fontWeight: '700', color: '#065F46' }}>{qualification}</Text>
-              </View>
-            ) : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing(32) }}>
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: fontSize(20), marginBottom: spacing(4) }}>⭐</Text>
-                <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A' }}>{rating}</Text>
-                <Text style={{ fontSize: fontSize(12), color: '#64748B', marginTop: spacing(4) }}>Rating</Text>
-              </View>
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: fontSize(20), marginBottom: spacing(4) }}>👥</Text>
-                <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A' }}>1k+</Text>
-                <Text style={{ fontSize: fontSize(12), color: '#64748B', marginTop: spacing(4) }}>Patients</Text>
-              </View>
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: fontSize(20), marginBottom: spacing(4) }}>💬</Text>
-                <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A' }}>120</Text>
-                <Text style={{ fontSize: fontSize(12), color: '#64748B', marginTop: spacing(4) }}>Reviews</Text>
-              </View>
+
+        <View style={styles.contentSection}>
+          <Text style={styles.sectionTitle}>About</Text>
+          <Text style={styles.bioText}>{bio}</Text>
+        </View>
+
+        <View style={styles.contentSection}>
+          <Text style={styles.sectionTitle}>Education & Training</Text>
+          <Card>
+            <Text style={styles.educationTitle}>{qualification}</Text>
+            <View style={styles.verifiedBadge}>
+              <Text style={styles.verifiedIcon}>✓</Text>
+              <Text style={styles.verifiedText}>Mission100 Verified</Text>
             </View>
-          </View>
+          </Card>
+        </View>
 
-          <View style={{ padding: spacing(24), paddingBottom: spacing(8) }}>
-            <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A', marginBottom: spacing(16) }}>About</Text>
-            <Text style={{ fontSize: fontSize(15), color: '#475569', lineHeight: spacing(26) }}>{bio}</Text>
+        <View style={styles.contentSection}>
+          <Text style={styles.sectionTitle}>Availability</Text>
+          <View style={styles.daysRow}>
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day, i) => (
+              <View key={i} style={styles.dayBadge}>
+                <Text style={styles.dayText}>{day}</Text>
+              </View>
+            ))}
           </View>
+          <Text style={styles.timeText}>09:00 AM - 05:00 PM</Text>
+        </View>
 
-          <View style={{ padding: spacing(24), paddingBottom: spacing(8) }}>
-            <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A', marginBottom: spacing(16) }}>Education & Training</Text>
-            <View style={{ backgroundColor: '#FFF', padding: spacing(16), borderRadius: radius(16), borderWidth: 1, borderColor: '#E2E8F0' }}>
-              <Text style={{ fontSize: fontSize(16), fontWeight: '700', color: '#0F172A' }}>{qualification}</Text>
-              <Text style={{ fontSize: fontSize(14), color: '#64748B', marginTop: spacing(4) }}>Mission100 Verified Practitioner</Text>
-            </View>
-          </View>
+        <View style={{ height: 100 }} />
+      </ScrollView>
 
-          <View style={{ padding: spacing(24), paddingBottom: spacing(8) }}>
-            <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A', marginBottom: spacing(16) }}>Availability</Text>
-            <View style={{ flexDirection: 'row', gap: spacing(8), marginBottom: spacing(12) }}>
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day, i) => (
-                <View key={i} style={{ backgroundColor: '#DBEAFE', paddingHorizontal: spacing(12), paddingVertical: spacing(8), borderRadius: radius(12) }}>
-                  <Text style={{ color: '#1D4ED8', fontWeight: '700', fontSize: fontSize(14) }}>{day}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={{ fontSize: fontSize(15), color: '#475569', fontWeight: '500' }}>09:00 AM - 05:00 PM</Text>
-          </View>
-
-          <View style={{ height: spacing(100) }} />
-        </ScrollView>
-
-        <View style={{ padding: spacing(24), backgroundColor: '#FFF', borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: spacing(40) }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fontSize(12), color: '#64748B', fontWeight: '600' }}>Consultation Fee</Text>
-            <Text style={{ fontSize: fontSize(24), fontWeight: '800', color: '#20B2AA' }}>₹{fee}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: spacing(12) }}>
-            <TouchableOpacity
-              style={{ backgroundColor: '#F0F9FF', padding: spacing(16), borderRadius: radius(16), borderWidth: 1, borderColor: '#3B82F6' }}
-              onPress={handleShare}
-              disabled={sharing}
-            >
-              <Text style={{ color: '#1D4ED8', fontWeight: '800', fontSize: fontSize(16) }}>{sharing ? '...' : '🔗'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{ backgroundColor: '#F0FDF4', padding: spacing(16), borderRadius: radius(16), borderWidth: 1, borderColor: '#22C55E' }}
-              onPress={() => {
-                if (!doctorId) {
-                  Alert.alert('Notice', 'Please book an appointment first to start a video consultation.');
-                  return;
-                }
-                navigation.navigate('VideoCall', {
-                  appointmentId: null,
-                  doctorId,
-                  patientId: null,
-                  doctorName: name,
-                });
-              }}
-            >
-              <Text style={{ color: '#15803D', fontWeight: '800', fontSize: fontSize(16) }}>📹 Video</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{ backgroundColor: '#20B2AA', padding: spacing(16), borderRadius: radius(16), paddingHorizontal: spacing(24) }}
-              onPress={() => navigation.navigate('Booking', { doctorId, name, image, specialty, doctor })}
-            >
-              <Text style={{ color: '#FFF', fontWeight: '800', fontSize: fontSize(16) }}>Book Appt</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Bottom Action Bar */}
+      <View style={styles.bottomBar}>
+        <View style={styles.feeContainer}>
+          <Text style={styles.feeLabel}>Consultation Fee</Text>
+          <Text style={styles.feeAmount}>₹{fee}</Text>
+        </View>
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.iconBtnBlue}
+            onPress={handleShare}
+            disabled={sharing}
+          >
+            <Text style={styles.iconBtnTextBlue}>{sharing ? '...' : '🔗'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconBtnGreen}
+            onPress={() => {
+              if (!doctorId) {
+                Alert.alert('Notice', 'Please book an appointment first to start a video consultation.');
+                return;
+              }
+              navigation.navigate('VideoCall', {
+                appointmentId: null,
+                doctorId,
+                patientId: null,
+                doctorName: name,
+              });
+            }}
+          >
+            <Text style={styles.iconBtnTextGreen}>📹</Text>
+          </TouchableOpacity>
+          <Button 
+            title="Book Appt" 
+            onPress={() => navigation.navigate('Booking', { doctorId, name, image, specialty, doctor })}
+            style={styles.bookBtn}
+          />
         </View>
       </View>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 30,
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  backBtn: {
+    justifyContent: 'center',
+  },
+  backBtnText: {
+    fontSize: 16,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  headerSpacer: {
+    width: 60,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  profileHeader: {
+    alignItems: 'center',
+    padding: 32,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 16,
+    borderWidth: 3,
+    borderColor: theme.colors.blue[50],
+  },
+  doctorName: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  doctorSpecialty: {
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  qualificationBadge: {
+    backgroundColor: theme.colors.green[50],
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 24,
+  },
+  qualificationText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: theme.colors.green[700],
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 32,
+  },
+  statBox: {
+    alignItems: 'center',
+  },
+  statIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+  },
+  contentSection: {
+    padding: 24,
+    paddingBottom: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+    marginBottom: 16,
+  },
+  bioText: {
+    fontSize: 15,
+    color: theme.colors.textSecondary,
+    lineHeight: 24,
+  },
+  educationTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+    marginBottom: 8,
+  },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  verifiedIcon: {
+    color: theme.colors.green[500],
+    fontWeight: '800',
+  },
+  verifiedText: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+    fontWeight: '500',
+  },
+  daysRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  dayBadge: {
+    backgroundColor: theme.colors.blue[50],
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  dayText: {
+    color: theme.colors.blue[700],
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  timeText: {
+    fontSize: 15,
+    color: theme.colors.textSecondary,
+    fontWeight: '500',
+  },
+  bottomBar: {
+    padding: 24,
+    backgroundColor: theme.colors.card,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+  },
+  feeContainer: {
+    flex: 1,
+  },
+  feeLabel: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+    fontWeight: '600',
+  },
+  feeAmount: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: theme.colors.primary,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  iconBtnBlue: {
+    backgroundColor: theme.colors.blue[50],
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.blue[500],
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconBtnTextBlue: {
+    color: theme.colors.blue[700],
+    fontWeight: '800',
+    fontSize: 16,
+  },
+  iconBtnGreen: {
+    backgroundColor: theme.colors.green[50],
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.green[500],
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconBtnTextGreen: {
+    color: theme.colors.green[700],
+    fontWeight: '800',
+    fontSize: 16,
+  },
+  bookBtn: {
+    paddingHorizontal: 24,
+  },
+});

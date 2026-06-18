@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, SafeAreaView, Platform } from 'react-native';
 import { api } from '../services/api';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 const questions = [
   {
@@ -111,14 +114,16 @@ export default function AyurvedaScreen({ navigation }: any) {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <View style={styles.appBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.backBtn}>← Back</Text></TouchableOpacity>
-          <Text style={styles.appBarTitle}>Ayurveda</Text>
-          <View style={{ width: 60 }} />
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Text style={styles.backBtnText}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Ayurveda</Text>
+          <View style={styles.headerSpacer} />
         </View>
-        <ActivityIndicator size="large" color="#20B2AA" style={{ marginTop: 80 }} />
-      </View>
+        <ActivityIndicator size="large" color={theme.colors.primary} style={{ marginTop: 80 }} />
+      </SafeAreaView>
     );
   }
 
@@ -142,14 +147,16 @@ export default function AyurvedaScreen({ navigation }: any) {
     const recs = resultData.recommendations || {};
 
     return (
-      <View style={styles.container}>
-        <View style={styles.appBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.backBtn}>← Back</Text></TouchableOpacity>
-          <Text style={styles.appBarTitle}>Your Dosha</Text>
-          <View style={{ width: 60 }} />
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Text style={styles.backBtnText}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Your Dosha</Text>
+          <View style={styles.headerSpacer} />
         </View>
         <ScrollView style={styles.content}>
-          <View style={styles.resultCard}>
+          <Card style={styles.resultCard}>
             <Text style={styles.resultSubtitle}>Dominant Dosha</Text>
             <Text style={styles.resultTitle}>{doshaName}</Text>
             <Text style={styles.resultDesc}>
@@ -157,17 +164,17 @@ export default function AyurvedaScreen({ navigation }: any) {
               {doshaName === 'VATA' && 'You are creative, energetic, and quick-thinking. Focus on grounding, warming foods and maintaining a steady routine.'}
               {doshaName === 'KAPHA' && 'You are calm, strong, and nurturing. Focus on light, stimulating foods and regular exercise to stay energized.'}
             </Text>
-          </View>
+          </Card>
 
           {recs.diet && (
             <>
               <Text style={styles.sectionTitle}>Diet Recommendations</Text>
               <View style={styles.recGrid}>
                 {recs.diet.map((item: string, i: number) => (
-                  <View key={i} style={styles.recCard}>
+                  <Card key={i} style={styles.recCard}>
                     <Text style={styles.recIcon}>🥗</Text>
                     <Text style={styles.recLabel}>{item}</Text>
-                  </View>
+                  </Card>
                 ))}
               </View>
             </>
@@ -205,33 +212,36 @@ export default function AyurvedaScreen({ navigation }: any) {
             </>
           )}
 
-          <TouchableOpacity
-            style={styles.retakeBtn}
+          <Button 
+            title="Retake Assessment" 
+            variant="outline"
             onPress={() => {
               setStep(0);
               setAnswers({ vata: 0, pitta: 0, kapha: 0 });
               setProfile(null);
-            }}
-          >
-            <Text style={styles.retakeBtnText}>Retake Assessment</Text>
-          </TouchableOpacity>
+            }} 
+            style={{ marginTop: 16, marginBottom: 12 }}
+          />
 
-          <TouchableOpacity style={styles.primaryBtn}>
-            <Text style={styles.primaryBtnText}>Book Ayurveda Expert</Text>
-          </TouchableOpacity>
+          <Button 
+            title="Book Ayurveda Expert" 
+            onPress={() => navigation.navigate('Consult', { screen: 'DoctorsList' })} 
+          />
           <View style={{ height: 40 }} />
         </ScrollView>
-      </View>
+      </SafeAreaView>
     );
   }
 
   // Assessment questions UI
   return (
-    <View style={styles.container}>
-      <View style={styles.appBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.backBtn}>← Back</Text></TouchableOpacity>
-        <Text style={styles.appBarTitle}>Dosha Assessment</Text>
-        <View style={{ width: 60 }} />
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Dosha Assessment</Text>
+        <View style={styles.headerSpacer} />
       </View>
       <View style={styles.content}>
         <Text style={styles.progressText}>Question {step + 1} of {questions.length}</Text>
@@ -241,8 +251,8 @@ export default function AyurvedaScreen({ navigation }: any) {
 
         {submitting ? (
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-            <ActivityIndicator size="large" color="#20B2AA" />
-            <Text style={{ marginTop: 16, color: '#64748B', fontWeight: '600' }}>Analyzing your dosha...</Text>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={{ marginTop: 16, color: theme.colors.textSecondary, fontWeight: '600' }}>Analyzing your dosha...</Text>
           </View>
         ) : (
           <View style={styles.questionContainer}>
@@ -255,52 +265,58 @@ export default function AyurvedaScreen({ navigation }: any) {
           </View>
         )}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  appBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 24, paddingTop: 60, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { fontSize: 16, color: '#3B82F6', fontWeight: '600' },
-  appBarTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between', 
+    paddingHorizontal: 20, 
+    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card, 
+    borderBottomWidth: 1, 
+    borderBottomColor: theme.colors.borderLight 
+  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtnText: { fontSize: 24, color: theme.colors.textPrimary },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
+  headerSpacer: { width: 40 },
   content: { padding: 24, flex: 1 },
 
-  progressText: { color: '#64748B', fontWeight: '700', marginBottom: 8 },
-  progressBar: { height: 8, backgroundColor: '#E2E8F0', borderRadius: 4, marginBottom: 40 },
-  progressFill: { height: '100%', backgroundColor: '#20B2AA', borderRadius: 4 },
+  progressText: { color: theme.colors.textSecondary, fontWeight: '700', marginBottom: 8 },
+  progressBar: { height: 8, backgroundColor: theme.colors.slate[200], borderRadius: 4, marginBottom: 40 },
+  progressFill: { height: '100%', backgroundColor: theme.colors.primary, borderRadius: 4 },
 
   questionContainer: { flex: 1 },
-  questionTitle: { fontSize: 24, fontWeight: '800', color: '#0F172A', marginBottom: 32 },
-  optionBtn: { backgroundColor: '#FFF', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', marginBottom: 16 },
-  optionText: { fontSize: 16, color: '#334155', fontWeight: '600' },
+  questionTitle: { fontSize: 24, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 32 },
+  optionBtn: { backgroundColor: theme.colors.card, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.borderLight, marginBottom: 16 },
+  optionText: { fontSize: 16, color: theme.colors.textPrimary, fontWeight: '600' },
 
   // Results
-  resultCard: { backgroundColor: '#FEF3C7', padding: 32, borderRadius: 24, alignItems: 'center', marginBottom: 32 },
-  resultSubtitle: { color: '#B45309', fontSize: 14, fontWeight: '700', textTransform: 'uppercase', marginBottom: 8 },
-  resultTitle: { fontSize: 40, fontWeight: '800', color: '#92400E', marginBottom: 16 },
-  resultDesc: { fontSize: 15, color: '#78350F', textAlign: 'center', lineHeight: 24 },
+  resultCard: { backgroundColor: theme.colors.yellow[50], padding: 32, borderRadius: 24, alignItems: 'center', marginBottom: 32, borderWidth: 1, borderColor: theme.colors.yellow[100] },
+  resultSubtitle: { color: theme.colors.yellow[700], fontSize: 14, fontWeight: '700', textTransform: 'uppercase', marginBottom: 8 },
+  resultTitle: { fontSize: 40, fontWeight: '800', color: theme.colors.yellow[800], marginBottom: 16 },
+  resultDesc: { fontSize: 15, color: theme.colors.yellow[900], textAlign: 'center', lineHeight: 24 },
 
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 16, marginTop: 8 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 16, marginTop: 8 },
   recGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, marginBottom: 24 },
-  recCard: { width: '47%', backgroundColor: '#FFF', padding: 20, borderRadius: 16, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
+  recCard: { width: '47%', padding: 20, alignItems: 'center', borderWidth: 1, borderColor: theme.colors.borderLight },
   recIcon: { fontSize: 32, marginBottom: 12 },
-  recLabel: { fontSize: 13, fontWeight: '700', color: '#475569', textAlign: 'center' },
+  recLabel: { fontSize: 13, fontWeight: '700', color: theme.colors.textSecondary, textAlign: 'center' },
 
   tipRow: { flexDirection: 'row', paddingLeft: 8, marginBottom: 8 },
-  tipDot: { fontSize: 18, color: '#20B2AA', fontWeight: '800', marginRight: 8, lineHeight: 22 },
-  tipText: { fontSize: 14, color: '#475569', flex: 1, lineHeight: 22 },
+  tipDot: { fontSize: 18, color: theme.colors.primary, fontWeight: '800', marginRight: 8, lineHeight: 22 },
+  tipText: { fontSize: 14, color: theme.colors.textSecondary, flex: 1, lineHeight: 22 },
 
   herbRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
-  herbChip: { backgroundColor: '#F0FDF4', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: '#BBF7D0' },
-  herbChipText: { color: '#16A34A', fontWeight: '700', fontSize: 14 },
+  herbChip: { backgroundColor: theme.colors.green[50], paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.green[200] },
+  herbChipText: { color: theme.colors.green[600], fontWeight: '700', fontSize: 14 },
 
-  adviceBox: { backgroundColor: '#EFF6FF', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#BFDBFE', marginBottom: 24 },
-  adviceText: { color: '#1E40AF', fontSize: 14, lineHeight: 22 },
-
-  retakeBtn: { padding: 16, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  retakeBtnText: { color: '#64748B', fontWeight: '700', fontSize: 15 },
-
-  primaryBtn: { padding: 18, borderRadius: 16, backgroundColor: '#20B2AA', alignItems: 'center' },
-  primaryBtnText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
+  adviceBox: { backgroundColor: theme.colors.blue[50], padding: 16, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.blue[200], marginBottom: 24 },
+  adviceText: { color: theme.colors.blue[800], fontSize: 14, lineHeight: 22 },
 });

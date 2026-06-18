@@ -1,111 +1,167 @@
-// ═══════════════════════════════════════════════════════════
-// Mission100 — Premium Healthcare Color Palette
-// ═══════════════════════════════════════════════════════════
+export const colors = {
+  // Medical Green
+  green: {
+    50: '#F0FDF4',
+    100: '#DCFCE7',
+    200: '#BBF7D0',
+    400: '#4ADE80',
+    500: '#22C55E',
+    600: '#16A34A',
+    700: '#15803D',
+    800: '#166534',
+    900: '#065F46',
+  },
+  // Healthcare Blue
+  blue: {
+    50: '#EFF6FF',
+    100: '#DBEAFE',
+    200: '#BFDBFE',
+    500: '#3B82F6',
+    600: '#2563EB',
+    700: '#1D4ED8',
+    800: '#1E40AF',
+  },
+  // Slate Grey (Typography)
+  slate: {
+    50: '#F8FAFC',
+    100: '#F1F5F9',
+    200: '#E2E8F0',
+    300: '#CBD5E1',
+    400: '#94A3B8',
+    500: '#64748B',
+    600: '#475569',
+    700: '#334155',
+    800: '#1E293B',
+    900: '#0F172A',
+  },
+  // Other solid colors
+  white: '#FFFFFF',
+  red: {
+    50: '#FEF2F2',
+    100: '#FEE2E2',
+    200: '#FECACA',
+    500: '#EF4444',
+    600: '#DC2626',
+  },
+  yellow: {
+    50: '#FFFBEB',
+    100: '#FEF3C7',
+    200: '#FDE68A',
+    500: '#F59E0B',
+    600: '#D97706',
+    700: '#B45309',
+    800: '#92400E',
+    900: '#78350F',
+  },
+  purple: {
+    50: '#FAF5FF',
+    500: '#8B5CF6',
+  },
+  pink: {
+    50: '#FDF2F8',
+    500: '#EC4899',
+  },
+  amber: {
+    400: '#FBBF24',
+  },
+  emerald: {
+    100: '#D1FAE5',
+    500: '#10B981',
+    600: '#059669',
+    700: '#047857',
+  },
+  gray: {
+    100: '#F3F4F6',
+    200: '#E5E7EB',
+    400: '#9CA3AF',
+    500: '#6B7280',
+    700: '#374151',
+    800: '#1F2937',
+    900: '#111827',
+  },
 
-export const Colors = {
-    // ─── Primary Whites (70%) ───
-    white: '#FFFFFF',
-    whiteSoft: '#F8FAFC',
-    whiteWarm: '#F5F7FA',
-    whiteGray: '#F1F5F9',
-
-    // ─── Medical Green (20%) ───
-    greenPrimary: '#16A34A',
-    greenBright: '#22C55E',
-    greenLight: '#4ADE80',
-    greenMuted: '#86EFAC',
-    greenBg: '#F0FDF4',
-    greenDark: '#15803D',
-
-    // ─── Trust Blue (10%) ───
-    bluePrimary: '#2563EB',
-    blueBright: '#3B82F6',
-    blueLight: '#60A5FA',
-    blueMuted: '#93C5FD',
-    blueBg: '#EFF6FF',
-    blueDark: '#1D4ED8',
-
-    // ─── Accent Colors ───
-    success: '#22C55E',
-    successBg: '#F0FDF4',
-    warning: '#F59E0B',
-    warningBg: '#FFFBEB',
-    error: '#EF4444',
-    errorBg: '#FEF2F2',
-    info: '#3B82F6',
-    infoBg: '#EFF6FF',
-
-    // ─── Brand Color ───
-    brand: '#16A34A',
-    brandLight: '#22C55E',
-    brandBg: '#F0FDF4',
-
-    // ─── Text Colors ───
-    textPrimary: '#0F172A',
-    textSecondary: '#475569',
-    textTertiary: '#64748B',
-    textMuted: '#94A3B8',
-    textLight: '#CBD5E1',
-    textWhite: '#FFFFFF',
-    textLink: '#2563EB',
-
-    // ─── Border / Divider ───
-    borderLight: '#F1F5F9',
-    borderDefault: '#E2E8F0',
-    borderMedium: '#CBD5E1',
-    borderDark: '#94A3B8',
-
-    // ─── Shadow ───
-    shadowColor: '#000000',
-    shadowLight: 'rgba(0, 0, 0, 0.03)',
-    shadowMedium: 'rgba(0, 0, 0, 0.05)',
-    shadowHeavy: 'rgba(0, 0, 0, 0.08)',
-    shadowBrand: 'rgba(16, 163, 74, 0.2)',
-    shadowBlue: 'rgba(37, 99, 235, 0.2)',
-    shadowError: 'rgba(239, 68, 68, 0.2)',
-
-    // ─── Overlay ───
-    overlayLight: 'rgba(255, 255, 255, 0.7)',
-    overlayMedium: 'rgba(255, 255, 255, 0.85)',
-    overlayDark: 'rgba(15, 23, 42, 0.6)',
-    overlayBrand: 'rgba(16, 163, 74, 0.15)',
-    overlayBlue: 'rgba(37, 99, 235, 0.15)',
-
-    // ─── Glassmorphism ───
-    glassBackground: 'rgba(255, 255, 255, 0.85)',
-    glassBorder: 'rgba(255, 255, 255, 0.5)',
-    glassShadow: 'rgba(0, 0, 0, 0.08)',
-
-    // ─── Gradient ───
-    gradientGreenStart: '#16A34A',
-    gradientGreenEnd: '#4ADE80',
-    gradientBlueStart: '#2563EB',
-    gradientBlueEnd: '#60A5FA',
-    gradientDarkStart: '#0F172A',
-    gradientDarkEnd: '#1E293B',
-    gradientHealthStart: '#22C55E',
-    gradientHealthEnd: '#16A34A',
-
-    // ─── Screen Backgrounds ───
-    screenBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    inputBackground: '#F8FAFC',
-
-    // ─── Specialty Colors ───
-    heartRed: '#EF4444',
-    heartRedBg: '#FEF2F2',
-    brainPurple: '#8B5CF6',
-    brainPurpleBg: '#F5F3FF',
-    eyeOrange: '#F97316',
-    eyeOrangeBg: '#FFF7ED',
-    boneYellow: '#EAB308',
-    boneYellowBg: '#FEFCE8',
-    lungCyan: '#06B6D4',
-    lungCyanBg: '#ECFEFF',
-    skinPink: '#EC4899',
-    skinPinkBg: '#FDF2F8',
-    dentalTeal: '#14B8A6',
-    dentalTealBg: '#F0FDFA',
+  // Semantic Tokens
+  primary: '#10B981',
+  primaryHover: '#059669',
+  primaryLight: '#D1FAE5',
+  accent: '#2563EB',
+  accentHover: '#1D4ED8',
+  accentLight: '#EFF6FF',
+  danger: '#EF4444',
+  dangerLight: '#FEF2F2',
+  background: '#F8FAFC',
+  card: '#FFFFFF',
+  textPrimary: '#111827',
+  textSecondary: '#6B7280',
+  textTertiary: '#9CA3AF',
+  border: '#E5E7EB',
+  borderLight: '#F1F5F9',
 };
 
-export type ColorKey = keyof typeof Colors;
+export const shadows = {
+  xs: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  sm: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  md: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  lg: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 30,
+    elevation: 8,
+  },
+  card: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  primary: {
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+};
+
+export const typography = {
+  fonts: {
+    regular: 'System',
+    medium: 'System',
+    semibold: 'System',
+    bold: 'System',
+  },
+};
+
+export const theme = {
+  colors,
+  shadows,
+  typography,
+  radius: {
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+    full: 9999,
+  },
+};

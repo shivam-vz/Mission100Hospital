@@ -3,6 +3,7 @@
     "name": "100Hospital",
     "slug": "100hospital",
     "version": "1.0.0",
+    "entryPoint": "./index.ts",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -37,7 +38,7 @@
         "READ_EXTERNAL_STORAGE",
         "VIBRATE"
       ],
-      "predictiveBackGestureEnabled": false
+      "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
       "favicon": "./assets/favicon.png"

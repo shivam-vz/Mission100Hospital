@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, SafeAreaView, Platform } from 'react-native';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
 
 export default function MedicalRecordsScreen() {
   const [activeTab, setActiveTab] = useState('Reports');
@@ -21,7 +23,7 @@ export default function MedicalRecordsScreen() {
   };
 
   const renderItem = ({ item }: { item: any }) => (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.cardContent}>
         <View style={styles.iconBox}>
           <Text style={styles.iconText}>{item.icon}</Text>
@@ -37,15 +39,21 @@ export default function MedicalRecordsScreen() {
         </View>
       </View>
       <View style={styles.actionRow}>
-        <TouchableOpacity style={styles.actionBtn}><Text style={styles.actionBtnText}>👁️ View</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn}><Text style={styles.actionBtnText}>⬇️ Download</Text></TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn}><Text style={styles.actionBtnText}>🗑️ Delete</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn}>
+          <Text style={styles.actionBtnText}>👁️ View</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn}>
+          <Text style={styles.actionBtnText}>⬇️ Download</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionBtn}>
+          <Text style={styles.actionBtnText}>🗑️ Delete</Text>
+        </TouchableOpacity>
       </View>
-    </View>
+    </Card>
   );
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Health Records</Text>
       </View>
@@ -67,43 +75,158 @@ export default function MedicalRecordsScreen() {
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 40, color: '#64748B' }}>No {activeTab.toLowerCase()} found.</Text>}
+        ListEmptyComponent={<Text style={styles.emptyText}>No {activeTab.toLowerCase()} found.</Text>}
       />
 
       <TouchableOpacity style={styles.fab}>
         <Text style={styles.fabIcon}>+</Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: { padding: 24, paddingTop: 60, backgroundColor: '#FFF' },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: '#0F172A' },
+  container: { 
+    flex: 1, 
+    backgroundColor: theme.colors.background 
+  },
+  header: { 
+    paddingHorizontal: 20, 
+    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card 
+  },
+  headerTitle: { 
+    fontSize: 28, 
+    fontWeight: '800', 
+    color: theme.colors.textPrimary 
+  },
   
-  tabsContainer: { flexDirection: 'row', backgroundColor: '#FFF', paddingHorizontal: 24, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', gap: 8 },
-  tab: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20 },
-  tabActive: { backgroundColor: '#E0F2FE' },
-  tabText: { color: '#64748B', fontWeight: '600' },
-  tabTextActive: { color: '#0284C7', fontWeight: '800' },
+  tabsContainer: { 
+    flexDirection: 'row', 
+    backgroundColor: theme.colors.card, 
+    paddingHorizontal: 20, 
+    paddingBottom: 16, 
+    borderBottomWidth: 1, 
+    borderBottomColor: theme.colors.borderLight, 
+    gap: 8 
+  },
+  tab: { 
+    paddingVertical: 8, 
+    paddingHorizontal: 16, 
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  tabActive: { 
+    backgroundColor: theme.colors.blue[50],
+    borderColor: theme.colors.blue[200],
+  },
+  tabText: { 
+    color: theme.colors.textSecondary, 
+    fontWeight: '600' 
+  },
+  tabTextActive: { 
+    color: theme.colors.blue[700], 
+    fontWeight: '800' 
+  },
 
-  list: { padding: 24, paddingBottom: 100 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, marginBottom: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2, borderWidth: 1, borderColor: '#F1F5F9' },
-  cardContent: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  iconBox: { width: 50, height: 50, borderRadius: 16, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', marginRight: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  iconText: { fontSize: 24 },
-  info: { flex: 1 },
-  title: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 2 },
-  subtitle: { fontSize: 13, color: '#20B2AA', fontWeight: '600', marginBottom: 4 },
-  metaRow: { flexDirection: 'row', alignItems: 'center' },
-  metaText: { fontSize: 12, color: '#64748B', fontWeight: '500' },
-  dot: { color: '#CBD5E1', marginHorizontal: 6 },
+  list: { 
+    padding: 20, 
+    paddingBottom: 100 
+  },
+  card: { 
+    marginBottom: 16, 
+    padding: 16 
+  },
+  cardContent: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginBottom: 16 
+  },
+  iconBox: { 
+    width: 50, 
+    height: 50, 
+    borderRadius: 16, 
+    backgroundColor: theme.colors.slate[50], 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    marginRight: 16, 
+    borderWidth: 1, 
+    borderColor: theme.colors.borderLight 
+  },
+  iconText: { 
+    fontSize: 24 
+  },
+  info: { 
+    flex: 1 
+  },
+  title: { 
+    fontSize: 16, 
+    fontWeight: '800', 
+    color: theme.colors.textPrimary, 
+    marginBottom: 2 
+  },
+  subtitle: { 
+    fontSize: 13, 
+    color: theme.colors.primary, 
+    fontWeight: '600', 
+    marginBottom: 4 
+  },
+  metaRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center' 
+  },
+  metaText: { 
+    fontSize: 12, 
+    color: theme.colors.textSecondary, 
+    fontWeight: '500' 
+  },
+  dot: { 
+    color: theme.colors.textTertiary, 
+    marginHorizontal: 6 
+  },
   
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 16 },
-  actionBtn: { flexDirection: 'row', alignItems: 'center', padding: 8 },
-  actionBtnText: { color: '#475569', fontSize: 13, fontWeight: '600' },
+  actionRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    borderTopWidth: 1, 
+    borderTopColor: theme.colors.borderLight, 
+    paddingTop: 16 
+  },
+  actionBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    padding: 8 
+  },
+  actionBtnText: { 
+    color: theme.colors.textSecondary, 
+    fontSize: 13, 
+    fontWeight: '600' 
+  },
   
-  fab: { position: 'absolute', bottom: 30, right: 24, width: 64, height: 64, borderRadius: 32, backgroundColor: '#20B2AA', alignItems: 'center', justifyContent: 'center', shadowColor: '#20B2AA', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 8 },
-  fabIcon: { fontSize: 32, color: '#FFF', fontWeight: '300', marginTop: -2 }
+  fab: { 
+    position: 'absolute', 
+    bottom: 30, 
+    right: 20, 
+    width: 64, 
+    height: 64, 
+    borderRadius: 32, 
+    backgroundColor: theme.colors.primary, 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    ...theme.shadows.md,
+    shadowColor: theme.colors.primary
+  },
+  fabIcon: { 
+    fontSize: 32, 
+    color: theme.colors.white, 
+    fontWeight: '300', 
+    marginTop: -2 
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 40,
+    color: theme.colors.textSecondary,
+  }
 });

@@ -3,7 +3,10 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 const getBaseUrl = () => {
-  // Priority: env variable from EAS Build > expo-constants extra > platform default
+  // Priority: EXPO_PUBLIC_ env variable > env variable from EAS Build > expo-constants extra > platform default
+  const expoPublicUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+  if (expoPublicUrl) return expoPublicUrl;
+
   const envUrl = process.env.API_BASE_URL;
   if (envUrl) return envUrl;
 

@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, View, Text, Platform } from 'react-native';
+import { ActivityIndicator, View, Text, Platform, Modal, TouchableOpacity, StyleSheet, Linking, Animated } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../store';
 import { setAuth, logout } from '../store/slices/authSlice';
+import { theme } from '../theme/colors';
 
+import LandingScreen from '../screens/LandingScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
@@ -29,6 +31,7 @@ import DietScreen from '../screens/DietScreen';
 import HappinessScreen from '../screens/HappinessScreen';
 import AyurvedaScreen from '../screens/AyurvedaScreen';
 import LongevityScreen from '../screens/LongevityScreen';
+import HealthFeedScreen from '../screens/HealthFeedScreen';
 import { api } from '../services/api';
 
 const Stack = createStackNavigator();
@@ -37,10 +40,91 @@ const ConsultStack = createStackNavigator();
 const WellnessStack = createStackNavigator();
 
 function HomeIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>🏠</Text>; }
-function ProfileIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>👤</Text>; }
-function DocIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>🩺</Text>; }
-function WellnessIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>🌿</Text>; }
-function RecordIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>📋</Text>; }
+function ApptIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>📅</Text>; }
+function AIIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>🤖</Text>; }
+function HealthIcon({ color }: { color: string }) { return <Text style={{ fontSize: 20, color }}>🌿</Text>; }
+
+function SOSButton({ onPress }: { onPress: () => void }) {
+  const pulseAnim = React.useRef(new Animated.Value(1)).current;
+
+  React.useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.1, duration: 1000, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true })
+      ])
+    ).start();
+  }, [pulseAnim]);
+
+  return (
+    <TouchableOpacity onPress={onPress} style={{ top: -20, justifyContent: 'center', alignItems: 'center' }}>
+      <Animated.View style={{
+        width: 56, height: 56, borderRadius: 28,
+        backgroundColor: '#DC2626',
+        justifyContent: 'center', alignItems: 'center',
+        borderWidth: 3, borderColor: '#FFFFFF',
+        shadowColor: '#DC2626', shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.45, shadowRadius: 16, elevation: 8,
+        transform: [{ scale: pulseAnim }]
+      }}>
+        <Text style={{ fontSize: 22, color: '#FFF' }}>🆘</Text>
+      </Animated.View>
+      <Text style={{ color: '#DC2626', fontSize: 10, fontWeight: '800', marginTop: 4 }}>SOS</Text>
+    </TouchableOpacity>
+  );
+}
+
+function SOSModal({ visible, onClose }: { visible: boolean, onClose: () => void }) {
+  const emergencyActions = [
+    { id: 'ambulance', icon: '🚑', label: 'Call Ambulance', desc: 'Dial 108 for emergency', color: '#DC2626', bg: '#FEF2F2', phone: '108' },
+    { id: 'hospital', icon: '🏥', label: 'Find Hospital', desc: 'Locate near you', color: '#059669', bg: '#ECFDF5', url: 'https://www.google.com/maps/search/hospitals+near+me' },
+    { id: 'firstaid', icon: '💊', label: 'First Aid Guide', desc: 'Quick reference', color: '#0891B2', bg: '#ECFEFF', url: 'https://www.redcross.org/take-a-class/first-aid/first-aid-steps' },
+    { id: 'emergency-contact', icon: '📞', label: 'Call Contact', desc: 'Emergency contact', color: '#BE123C', bg: '#FFF1F2', phone: '' },
+  ];
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+        <View style={{ backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: Platform.OS === 'ios' ? 34 : 24 }}>
+          <View style={{ backgroundColor: '#DC2626', padding: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ fontSize: 24 }}>🆘</Text>
+              <View>
+                <Text style={{ color: '#FFF', fontSize: 18, fontWeight: '900' }}>Emergency SOS</Text>
+                <Text style={{ color: '#FFF', fontSize: 12, opacity: 0.85 }}>Choose the help you need</Text>
+              </View>
+            </View>
+            <TouchableOpacity onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFF', fontSize: 16 }}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' }}>
+            {emergencyActions.map(item => (
+              <TouchableOpacity key={item.id} style={{ width: '48%', backgroundColor: item.bg, padding: 16, borderRadius: 16, alignItems: 'center', gap: 8 }}
+                onPress={() => {
+                  if (item.phone !== undefined) {
+                    Linking.openURL(`tel:${item.phone}`);
+                  } else if (item.url) {
+                    Linking.openURL(item.url);
+                  }
+                  onClose();
+                }}>
+                <Text style={{ fontSize: 32 }}>{item.icon}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#111827', textAlign: 'center' }}>{item.label}</Text>
+                <Text style={{ fontSize: 10, color: '#6B7280', textAlign: 'center' }}>{item.desc}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={{ paddingHorizontal: 16 }}>
+            <TouchableOpacity onPress={onClose} style={{ backgroundColor: '#F3F4F6', padding: 16, borderRadius: 14, alignItems: 'center' }}>
+              <Text style={{ color: '#6B7280', fontWeight: '700' }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 function ConsultFlow() {
   return (
@@ -70,27 +154,44 @@ function WellnessFlow() {
 }
 
 function MainTabNavigator() {
+  const [sosVisible, setSosVisible] = useState(false);
+
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: '#20B2AA', // Green
-        tabBarInactiveTintColor: '#94a3b8',
-        tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#e2e8f0',
-          paddingBottom: 8,
-          paddingTop: 8,
-          height: 60,
-        },
-      }}
-    >
-      <Tab.Screen name="Home" component={DashboardScreen} options={{ tabBarIcon: ({ color }) => <HomeIcon color={color} /> }} />
-      <Tab.Screen name="Consult" component={ConsultFlow} options={{ tabBarIcon: ({ color }) => <DocIcon color={color} /> }} />
-      <Tab.Screen name="Wellness" component={WellnessFlow} options={{ tabBarIcon: ({ color }) => <WellnessIcon color={color} /> }} />
-      <Tab.Screen name="Records" component={MedicalRecordsScreen} options={{ tabBarIcon: ({ color }) => <RecordIcon color={color} /> }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }} />
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: theme.colors.emerald[600],
+          tabBarInactiveTintColor: theme.colors.textTertiary,
+          tabBarStyle: {
+            backgroundColor: theme.colors.card,
+            borderTopColor: theme.colors.borderLight,
+            paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+            paddingTop: 8,
+            height: Platform.OS === 'ios' ? 85 : 70,
+            ...theme.shadows.card,
+          },
+          tabBarLabelStyle: {
+            fontSize: 10,
+            fontWeight: '600',
+            marginTop: 4,
+          }
+        }}
+      >
+        <Tab.Screen name="Home" component={DashboardScreen} options={{ tabBarLabel: 'Home', tabBarIcon: ({ color }) => <HomeIcon color={color} /> }} />
+        <Tab.Screen name="Appointments" component={AppointmentsListScreen} options={{ tabBarLabel: 'Appointments', tabBarIcon: ({ color }) => <ApptIcon color={color} /> }} />
+        <Tab.Screen 
+          name="SOS" 
+          component={View} // Dummy component
+          options={{
+            tabBarButton: () => <SOSButton onPress={() => setSosVisible(true)} />
+          }}
+        />
+        <Tab.Screen name="AI Assistant" component={AIChatScreen} options={{ tabBarLabel: 'AI Assistant', tabBarIcon: ({ color }) => <AIIcon color={color} /> }} />
+        <Tab.Screen name="Health Feed" component={HealthFeedScreen} options={{ tabBarLabel: 'Health Feed', tabBarIcon: ({ color }) => <HealthIcon color={color} /> }} />
+      </Tab.Navigator>
+      <SOSModal visible={sosVisible} onClose={() => setSosVisible(false)} />
+    </>
   );
 }
 
@@ -153,6 +254,7 @@ export default function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
           <>
+            <Stack.Screen name="Landing" component={LandingScreen} />
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Signup" component={SignupScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
@@ -160,7 +262,12 @@ export default function AppNavigator() {
             <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
           </>
         ) : (
-          <Stack.Screen name="MainApp" component={MainTabNavigator} />
+          <>
+            <Stack.Screen name="MainApp" component={MainTabNavigator} />
+            <Stack.Screen name="Consult" component={ConsultFlow} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="Records" component={MedicalRecordsScreen} />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>

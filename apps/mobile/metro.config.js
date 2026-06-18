@@ -24,4 +24,9 @@ config.resolver.unstable_enableSymlinks = true;
 //    point into the .pnpm store, and Metro needs to walk up from there
 config.resolver.disableHierarchicalLookup = false;
 
+// 5. CRITICAL for monorepo: ensure Metro uses the correct project root
+//    for resolving the entry point. Without this, Metro may pick up the
+//    workspace-level `app/` folder and report wrong routerRoot.
+config.projectRoot = projectRoot;
+
 module.exports = config;

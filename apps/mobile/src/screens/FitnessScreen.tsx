@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, SafeAreaView, Platform } from 'react-native';
 import { api } from '../services/api';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 export default function FitnessScreen({ navigation }: any) {
   const [fitnessData, setFitnessData] = useState<any>(null);
@@ -48,16 +51,16 @@ export default function FitnessScreen({ navigation }: any) {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <View style={styles.appBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.backBtn}>← Back</Text>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Text style={styles.backBtnText}>←</Text>
           </TouchableOpacity>
-          <Text style={styles.appBarTitle}>Fitness Tracker</Text>
-          <View style={{ width: 60 }} />
+          <Text style={styles.headerTitle}>Fitness Tracker</Text>
+          <View style={styles.headerSpacer} />
         </View>
-        <ActivityIndicator size="large" color="#20B2AA" style={{ marginTop: 80 }} />
-      </View>
+        <ActivityIndicator size="large" color={theme.colors.primary} style={{ marginTop: 80 }} />
+      </SafeAreaView>
     );
   }
 
@@ -73,13 +76,13 @@ export default function FitnessScreen({ navigation }: any) {
   ];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.appBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtn}>← Back</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.appBarTitle}>Fitness Tracker</Text>
-        <View style={{ width: 60 }} />
+        <Text style={styles.headerTitle}>Fitness Tracker</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
@@ -88,16 +91,16 @@ export default function FitnessScreen({ navigation }: any) {
       >
         <View style={styles.statsGrid}>
           {statCards.map((card, i) => (
-            <View key={i} style={styles.statCard}>
+            <Card key={i} style={styles.statCard}>
               <Text style={styles.statIcon}>{card.icon}</Text>
               <Text style={styles.statValue}>{card.value}</Text>
               <Text style={styles.statLabel}>{card.label}</Text>
-              <Text style={styles.statTarget}>{card.target} of daily goal</Text>
-            </View>
+              <Text style={styles.statTarget}>{card.target} of goal</Text>
+            </Card>
           ))}
         </View>
 
-        <View style={styles.chartSection}>
+        <Card style={styles.chartSection}>
           <View style={styles.chartHeader}>
             <Text style={styles.chartTitle}>Activity</Text>
             <View style={styles.tabs}>
@@ -131,68 +134,82 @@ export default function FitnessScreen({ navigation }: any) {
               <Text key={i} style={styles.chartLabelText}>{label}</Text>
             ))}
           </View>
-        </View>
+        </Card>
 
         {/* Today's Exercises */}
         {today.exercises && today.exercises.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Today's Exercises</Text>
             {today.exercises.map((ex: any, i: number) => (
-              <View key={i} style={styles.exerciseCard}>
+              <Card key={i} style={styles.exerciseCard}>
                 <Text style={styles.exerciseName}>{ex.name || ex.type || 'Exercise'}</Text>
                 <Text style={styles.exerciseDetail}>
                   {ex.duration || 0} min • {ex.calories || 0} kcal
                 </Text>
-              </View>
+              </Card>
             ))}
           </View>
         )}
 
-        <TouchableOpacity style={styles.primaryBtn} onPress={logSteps}>
-          <Text style={styles.primaryBtnText}>Log Activity (+1000 steps)</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.outlineBtn}>
-          <Text style={styles.outlineBtnText}>Connect Device (Google Fit / Apple Health)</Text>
-        </TouchableOpacity>
+        <Button 
+          title="Log Activity (+1000 steps)" 
+          onPress={logSteps} 
+          style={styles.actionButton}
+        />
+        <Button 
+          title="Connect Device (Google Fit / Apple Health)" 
+          variant="outline"
+          onPress={() => {}} 
+          style={styles.actionButton}
+        />
         <View style={{ height: 40 }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  appBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 24, paddingTop: 60, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { fontSize: 16, color: '#3B82F6', fontWeight: '600' },
-  appBarTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between', 
+    paddingHorizontal: 20, 
+    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card, 
+    borderBottomWidth: 1, 
+    borderBottomColor: theme.colors.borderLight 
+  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtnText: { fontSize: 24, color: theme.colors.textPrimary },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
+  headerSpacer: { width: 40 },
   content: { padding: 24 },
 
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, marginBottom: 32 },
-  statCard: { width: '47%', backgroundColor: '#FFF', padding: 20, borderRadius: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 2, borderWidth: 1, borderColor: '#F1F5F9' },
+  statCard: { width: '47%', padding: 20 },
   statIcon: { fontSize: 24, marginBottom: 8 },
-  statValue: { fontSize: 24, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
-  statLabel: { fontSize: 13, color: '#64748B', fontWeight: '600' },
-  statTarget: { fontSize: 11, color: '#94A3B8', marginTop: 4, fontWeight: '500' },
+  statValue: { fontSize: 24, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 4 },
+  statLabel: { fontSize: 13, color: theme.colors.textSecondary, fontWeight: '600' },
+  statTarget: { fontSize: 11, color: theme.colors.textTertiary, marginTop: 4, fontWeight: '500' },
 
-  chartSection: { backgroundColor: '#FFF', padding: 24, borderRadius: 24, marginBottom: 32, borderWidth: 1, borderColor: '#E2E8F0' },
+  chartSection: { padding: 24, marginBottom: 32 },
   chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
-  chartTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  chartTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
   tabs: { flexDirection: 'row', gap: 12 },
-  tabActive: { color: '#20B2AA', fontWeight: '800', fontSize: 14 },
-  tabInactive: { color: '#94A3B8', fontWeight: '600', fontSize: 14 },
+  tabActive: { color: theme.colors.primary, fontWeight: '800', fontSize: 14 },
+  tabInactive: { color: theme.colors.textTertiary, fontWeight: '600', fontSize: 14 },
   chartMock: { height: 150, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 8 },
-  bar: { width: 24, backgroundColor: '#20B2AA', borderRadius: 4, minHeight: 8 },
+  bar: { width: 24, backgroundColor: theme.colors.primary, borderRadius: 4, minHeight: 8 },
   chartLabels: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, marginTop: 12 },
-  chartLabelText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
+  chartLabelText: { color: theme.colors.textSecondary, fontSize: 12, fontWeight: '700' },
 
   section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  exerciseCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#FFF', padding: 16, borderRadius: 16, marginBottom: 8, borderWidth: 1, borderColor: '#E2E8F0' },
-  exerciseName: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
-  exerciseDetail: { fontSize: 13, color: '#64748B', fontWeight: '600' },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 12 },
+  exerciseCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, marginBottom: 8 },
+  exerciseName: { fontSize: 15, fontWeight: '700', color: theme.colors.textPrimary },
+  exerciseDetail: { fontSize: 13, color: theme.colors.textSecondary, fontWeight: '600' },
 
-  primaryBtn: { padding: 18, borderRadius: 16, backgroundColor: '#20B2AA', alignItems: 'center', marginBottom: 16 },
-  primaryBtnText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
-  outlineBtn: { padding: 18, borderRadius: 16, backgroundColor: '#FFF', alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  outlineBtnText: { color: '#64748B', fontWeight: '700', fontSize: 14 },
+  actionButton: { marginBottom: 16 },
 });

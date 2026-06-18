@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ImageBackground } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform } from 'react-native';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 export default function HappinessScreen({ navigation }: any) {
   const [happyScore, setHappyScore] = useState(8);
   const [stressScore, setStressScore] = useState(4);
   const [assessed, setAssessed] = useState(false);
 
-  // Note: Using a simplified UI for sliders since standard React Native doesn't have a built-in Slider without third-party libraries.
-  // In a real app, you'd use @react-native-community/slider. We mock it here with buttons for the MVP.
-  
   const NumberSelector = ({ value, setValue, max = 10 }: any) => (
     <View style={styles.numberRow}>
       {Array.from({length: max}, (_, i) => i + 1).map(num => (
@@ -24,106 +24,119 @@ export default function HappinessScreen({ navigation }: any) {
   );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.appBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtn}>← Back</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.appBarTitle}>Mental Well-being</Text>
-        <View style={{ width: 60 }} />
+        <Text style={styles.headerTitle}>Mental Well-being</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {!assessed ? (
           <View>
-            <View style={styles.questionCard}>
+            <Card style={styles.questionCard}>
               <Text style={styles.questionIcon}>😊</Text>
               <Text style={styles.questionTitle}>How happy do you feel today?</Text>
               <Text style={styles.questionSubtitle}>1 = Not at all, 10 = Extremely happy</Text>
               <NumberSelector value={happyScore} setValue={setHappyScore} />
-            </View>
+            </Card>
 
-            <View style={styles.questionCard}>
+            <Card style={styles.questionCard}>
               <Text style={styles.questionIcon}>😫</Text>
               <Text style={styles.questionTitle}>How stressed are you?</Text>
               <Text style={styles.questionSubtitle}>1 = Relaxed, 10 = Very stressed</Text>
               <NumberSelector value={stressScore} setValue={setStressScore} />
-            </View>
+            </Card>
 
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => setAssessed(true)}>
-              <Text style={styles.primaryBtnText}>Get Results</Text>
-            </TouchableOpacity>
+            <Button 
+              title="Get Results" 
+              onPress={() => setAssessed(true)} 
+              style={{ marginTop: 16 }}
+            />
           </View>
         ) : (
           <View>
-            <View style={styles.resultCard}>
+            <Card style={styles.resultCard}>
               <Text style={styles.resultLabel}>Happiness Index</Text>
-              <Text style={styles.resultScore}>{(happyScore * 10) - (stressScore * 5)}<Text style={{fontSize: 20, color: '#94A3B8'}}>/100</Text></Text>
+              <Text style={styles.resultScore}>{(happyScore * 10) - (stressScore * 5)}<Text style={{fontSize: 20, color: theme.colors.slate[400]}}>/100</Text></Text>
               <Text style={styles.resultStatus}>Good</Text>
               
               <View style={styles.insightBox}>
                 <Text style={styles.insightText}>You're doing great! Keep up the positive habits. Consider a 5-minute meditation to lower your slight stress levels.</Text>
               </View>
-            </View>
+            </Card>
 
             <Text style={styles.sectionTitle}>Recommendations</Text>
-            <View style={styles.recommendationCard}>
+            <Card style={styles.recommendationCard}>
               <View style={styles.recIconBox}><Text style={{fontSize: 24}}>🧘‍♀️</Text></View>
               <View style={styles.recInfo}>
                 <Text style={styles.recTitle}>Guided Meditation</Text>
                 <Text style={styles.recSubtitle}>10 mins • Reduces anxiety</Text>
               </View>
-            </View>
-            <View style={styles.recommendationCard}>
+            </Card>
+            <Card style={styles.recommendationCard}>
               <View style={styles.recIconBox}><Text style={{fontSize: 24}}>🎶</Text></View>
               <View style={styles.recInfo}>
                 <Text style={styles.recTitle}>Focus Music</Text>
                 <Text style={styles.recSubtitle}>Binaural beats for calm</Text>
               </View>
-            </View>
+            </Card>
 
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => setAssessed(false)}>
-              <Text style={styles.primaryBtnText}>Retake Assessment</Text>
-            </TouchableOpacity>
+            <Button 
+              title="Retake Assessment" 
+              onPress={() => setAssessed(false)} 
+              style={{ marginTop: 16 }}
+            />
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  appBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 24, paddingTop: 60, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { fontSize: 16, color: '#3B82F6', fontWeight: '600' },
-  appBarTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between', 
+    paddingHorizontal: 20, 
+    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card, 
+    borderBottomWidth: 1, 
+    borderBottomColor: theme.colors.borderLight 
+  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtnText: { fontSize: 24, color: theme.colors.textPrimary },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
+  headerSpacer: { width: 40 },
   content: { padding: 24 },
 
-  questionCard: { backgroundColor: '#FFF', padding: 24, borderRadius: 24, marginBottom: 24, borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' },
+  questionCard: { alignItems: 'center', padding: 24, marginBottom: 24 },
   questionIcon: { fontSize: 40, marginBottom: 16 },
-  questionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
-  questionSubtitle: { fontSize: 14, color: '#64748B', marginBottom: 24, textAlign: 'center' },
+  questionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 8, textAlign: 'center' },
+  questionSubtitle: { fontSize: 14, color: theme.colors.textSecondary, marginBottom: 24, textAlign: 'center' },
   
   numberRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  numCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  numCircleActive: { backgroundColor: '#20B2AA' },
-  numText: { fontSize: 16, color: '#475569', fontWeight: '600' },
-  numTextActive: { color: '#FFF', fontWeight: '800' },
+  numCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.slate[100], alignItems: 'center', justifyContent: 'center' },
+  numCircleActive: { backgroundColor: theme.colors.primary },
+  numText: { fontSize: 16, color: theme.colors.textSecondary, fontWeight: '600' },
+  numTextActive: { color: theme.colors.white, fontWeight: '800' },
 
-  primaryBtn: { padding: 18, borderRadius: 16, backgroundColor: '#20B2AA', alignItems: 'center', marginTop: 16 },
-  primaryBtnText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
-
-  resultCard: { backgroundColor: '#1E293B', padding: 32, borderRadius: 24, alignItems: 'center', marginBottom: 32 },
-  resultLabel: { color: '#94A3B8', fontSize: 16, fontWeight: '600', marginBottom: 8 },
-  resultScore: { color: '#FFF', fontSize: 48, fontWeight: '800', marginBottom: 8 },
-  resultStatus: { backgroundColor: '#10B981', color: '#FFF', paddingHorizontal: 16, paddingVertical: 6, borderRadius: 12, fontWeight: '800', marginBottom: 24 },
+  resultCard: { backgroundColor: theme.colors.slate[800], padding: 32, alignItems: 'center', marginBottom: 32, borderWidth: 0 },
+  resultLabel: { color: theme.colors.slate[300], fontSize: 16, fontWeight: '600', marginBottom: 8 },
+  resultScore: { color: theme.colors.white, fontSize: 48, fontWeight: '800', marginBottom: 8 },
+  resultStatus: { backgroundColor: theme.colors.green[500], color: theme.colors.white, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 12, fontWeight: '800', marginBottom: 24, overflow: 'hidden' },
   insightBox: { backgroundColor: 'rgba(255,255,255,0.1)', padding: 16, borderRadius: 16 },
-  insightText: { color: '#E2E8F0', fontSize: 14, lineHeight: 22, textAlign: 'center' },
+  insightText: { color: theme.colors.slate[100], fontSize: 14, lineHeight: 22, textAlign: 'center' },
 
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 16 },
-  recommendationCard: { flexDirection: 'row', backgroundColor: '#FFF', padding: 16, borderRadius: 16, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' },
-  recIconBox: { width: 50, height: 50, backgroundColor: '#F0FDF4', borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 16 },
+  recommendationCard: { flexDirection: 'row', padding: 16, marginBottom: 12, alignItems: 'center' },
+  recIconBox: { width: 50, height: 50, backgroundColor: theme.colors.blue[50], borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   recInfo: { flex: 1 },
-  recTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
-  recSubtitle: { fontSize: 14, color: '#64748B' },
+  recTitle: { fontSize: 16, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 4 },
+  recSubtitle: { fontSize: 14, color: theme.colors.textSecondary },
 });

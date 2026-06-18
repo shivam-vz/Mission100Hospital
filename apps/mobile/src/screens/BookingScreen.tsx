@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, SafeAreaView, Platform } from 'react-native';
 import { api } from '../services/api';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 interface Slot {
   time: string;
@@ -136,36 +139,37 @@ export default function BookingScreen({ route, navigation }: any) {
         <Text style={styles.successSubtitle}>
           Your appointment with {name || 'the doctor'} is scheduled for {selectedDate} at {selectedSlot}.
         </Text>
-        <TouchableOpacity
-          style={styles.primaryBtn}
+        <Button 
+          title="View Appointments" 
           onPress={() => navigation.navigate('Appts')}
-        >
-          <Text style={styles.primaryBtnText}>View Appointments</Text>
-        </TouchableOpacity>
+          style={{ width: '100%' }}
+        />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.appBar}>
-        <TouchableOpacity onPress={() => (step > 1 ? setStep(step - 1) : navigation.goBack())}>
-          <Text style={styles.backBtn}>← Back</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => (step > 1 ? setStep(step - 1) : navigation.goBack())} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>← Back</Text>
         </TouchableOpacity>
-        <Text style={styles.appBarTitle}>Book Appointment</Text>
-        <View style={{ width: 60 }} />
+        <Text style={styles.headerTitle}>Book Appointment</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {renderStepIndicator()}
 
-        <View style={styles.docSummaryCard}>
-          {image && <Image source={image} style={styles.avatar} />}
-          <View style={styles.docInfo}>
-            <Text style={styles.subtitle}>{name || 'Doctor'}</Text>
-            <Text style={styles.specialty}>{specialty || 'Specialist'}</Text>
+        <Card style={styles.docSummaryCard}>
+          <View style={styles.docSummaryRow}>
+            {image && <Image source={image} style={styles.avatar} />}
+            <View style={styles.docInfo}>
+              <Text style={styles.subtitle}>{name || 'Doctor'}</Text>
+              <Text style={styles.specialty}>{specialty || 'Specialist'}</Text>
+            </View>
           </View>
-        </View>
+        </Card>
 
         {step === 1 && (
           <View>
@@ -183,13 +187,11 @@ export default function BookingScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity
-              style={[styles.primaryBtn, !selectedDate && styles.btnDisabled]}
+            <Button 
+              title="Continue" 
               onPress={() => setStep(2)}
               disabled={!selectedDate}
-            >
-              <Text style={styles.primaryBtnText}>Continue</Text>
-            </TouchableOpacity>
+            />
           </View>
         )}
 
@@ -197,15 +199,15 @@ export default function BookingScreen({ route, navigation }: any) {
           <View>
             <Text style={styles.sectionTitle}>Select Time Slot</Text>
             {slotsLoading ? (
-              <ActivityIndicator size="large" color="#20B2AA" style={{ marginVertical: 32 }} />
+              <ActivityIndicator size="large" color={theme.colors.primary} style={{ marginVertical: 32 }} />
             ) : availableSlots.length === 0 ? (
-              <View style={styles.emptySlotContainer}>
+              <Card style={styles.emptySlotContainer}>
                 <Text style={styles.emptySlotText}>
                   {slotData.length === 0
                     ? 'No slots available for this date. Try another day.'
                     : 'All slots are booked for this date. Try another day.'}
                 </Text>
-              </View>
+              </Card>
             ) : (
               <View style={styles.gridContainer}>
                 {availableSlots.map((slot) => (
@@ -221,20 +223,18 @@ export default function BookingScreen({ route, navigation }: any) {
                 ))}
               </View>
             )}
-            <TouchableOpacity
-              style={[styles.primaryBtn, !selectedSlot && styles.btnDisabled]}
+            <Button 
+              title="Continue" 
               onPress={() => setStep(3)}
               disabled={!selectedSlot}
-            >
-              <Text style={styles.primaryBtnText}>Continue</Text>
-            </TouchableOpacity>
+            />
           </View>
         )}
 
         {step === 3 && (
           <View>
             <Text style={styles.sectionTitle}>Payment Summary</Text>
-            <View style={styles.receiptCard}>
+            <Card style={styles.receiptCard}>
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptLabel}>Consultation Fee</Text>
                 <Text style={styles.receiptValue}>₹{doctor?.consultationFee || 500}</Text>
@@ -247,61 +247,80 @@ export default function BookingScreen({ route, navigation }: any) {
                 <Text style={styles.receiptTotalLabel}>Total Amount</Text>
                 <Text style={styles.receiptTotalValue}>₹{(doctor?.consultationFee || 500) + 20}</Text>
               </View>
-            </View>
-            <TouchableOpacity
-              style={styles.primaryBtn}
+            </Card>
+            <Button 
+              title="Confirm & Pay" 
               onPress={handlePayment}
-              disabled={loading}
-            >
-              {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryBtnText}>Confirm & Pay</Text>}
-            </TouchableOpacity>
+              loading={loading}
+            />
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  containerCenter: { flex: 1, backgroundColor: '#F8FAFC', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  appBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 24, paddingTop: 60, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { fontSize: 16, color: '#3B82F6', fontWeight: '600' },
-  appBarTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  content: { padding: 24 },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  containerCenter: { flex: 1, backgroundColor: theme.colors.background, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 30,
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  backBtn: {
+    justifyContent: 'center',
+  },
+  backBtnText: {
+    fontSize: 16,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  headerSpacer: {
+    width: 60,
+  },
+  content: { padding: 24, paddingBottom: 60 },
 
   stepIndicator: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 24 },
-  stepDot: { width: 30, height: 6, borderRadius: 3, backgroundColor: '#E2E8F0' },
-  stepDotActive: { backgroundColor: '#20B2AA' },
+  stepDot: { width: 30, height: 6, borderRadius: 3, backgroundColor: theme.colors.slate[200] },
+  stepDotActive: { backgroundColor: theme.colors.primary },
 
-  docSummaryCard: { flexDirection: 'row', backgroundColor: '#fff', padding: 20, borderRadius: 20, marginBottom: 32, borderWidth: 1, borderColor: '#F1F5F9' },
+  docSummaryCard: { marginBottom: 32, padding: 16 },
+  docSummaryRow: { flexDirection: 'row', alignItems: 'center' },
   avatar: { width: 60, height: 60, borderRadius: 30, marginRight: 16 },
   docInfo: { justifyContent: 'center' },
-  subtitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
-  specialty: { fontSize: 14, color: '#64748B', marginTop: 4 },
+  subtitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
+  specialty: { fontSize: 14, color: theme.colors.textSecondary, marginTop: 4 },
 
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 16 },
   gridContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 40 },
-  gridItem: { width: '48%', paddingVertical: 16, backgroundColor: '#fff', borderRadius: 16, borderWidth: 2, borderColor: '#E2E8F0', alignItems: 'center' },
-  gridItemSelected: { backgroundColor: '#20B2AA', borderColor: '#20B2AA' },
-  gridText: { color: '#475569', fontSize: 15, fontWeight: '700' },
-  gridTextSelected: { color: '#fff' },
+  gridItem: { width: '48%', paddingVertical: 16, backgroundColor: theme.colors.white, borderRadius: 16, borderWidth: 2, borderColor: theme.colors.borderLight, alignItems: 'center' },
+  gridItemSelected: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  gridText: { color: theme.colors.textSecondary, fontSize: 15, fontWeight: '700' },
+  gridTextSelected: { color: theme.colors.white },
 
-  emptySlotContainer: { backgroundColor: '#FFF', padding: 32, borderRadius: 16, alignItems: 'center', marginBottom: 40, borderWidth: 1, borderColor: '#F1F5F9' },
-  emptySlotText: { color: '#64748B', fontSize: 15, textAlign: 'center', lineHeight: 22 },
+  emptySlotContainer: { padding: 32, alignItems: 'center', marginBottom: 40 },
+  emptySlotText: { color: theme.colors.textSecondary, fontSize: 15, textAlign: 'center', lineHeight: 22 },
 
-  receiptCard: { backgroundColor: '#FFF', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 32 },
+  receiptCard: { padding: 20, marginBottom: 32 },
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  receiptLabel: { color: '#64748B', fontSize: 15 },
-  receiptValue: { color: '#0F172A', fontSize: 15, fontWeight: '600' },
-  receiptTotal: { borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 16, marginTop: 4, marginBottom: 0 },
-  receiptTotalLabel: { color: '#0F172A', fontSize: 16, fontWeight: '800' },
-  receiptTotalValue: { color: '#20B2AA', fontSize: 20, fontWeight: '800' },
+  receiptLabel: { color: theme.colors.textSecondary, fontSize: 15 },
+  receiptValue: { color: theme.colors.textPrimary, fontSize: 15, fontWeight: '600' },
+  receiptTotal: { borderTopWidth: 1, borderTopColor: theme.colors.borderLight, paddingTop: 16, marginTop: 4, marginBottom: 0 },
+  receiptTotalLabel: { color: theme.colors.textPrimary, fontSize: 16, fontWeight: '800' },
+  receiptTotalValue: { color: theme.colors.primary, fontSize: 20, fontWeight: '800' },
 
-  primaryBtn: { backgroundColor: '#20B2AA', padding: 18, borderRadius: 16, alignItems: 'center', width: '100%' },
-  btnDisabled: { backgroundColor: '#CBD5E1' },
-  primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-
-  successTitle: { fontSize: 24, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  successSubtitle: { fontSize: 15, color: '#64748B', textAlign: 'center', marginBottom: 40, lineHeight: 22 },
+  successTitle: { fontSize: 24, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 12 },
+  successSubtitle: { fontSize: 15, color: theme.colors.textSecondary, textAlign: 'center', marginBottom: 40, lineHeight: 22 },
 });

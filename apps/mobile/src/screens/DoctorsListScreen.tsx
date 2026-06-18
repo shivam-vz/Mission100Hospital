@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Image, ActivityIndicator, TextInput, ScrollView, SafeAreaView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Image, ActivityIndicator, StyleSheet, SafeAreaView, Platform, ScrollView } from 'react-native';
 import { api } from '../services/api';
-import { useResponsiveScale } from '../hooks/useResponsiveScale';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
+import Input from '../components/Input';
 
-export default function DoctorsListScreen({ navigation }: any) {
-  const { spacing, fontSize, radius } = useResponsiveScale();
+export default function DoctorsListScreen({ navigation, route }: any) {
+  const initialQuery = route.params?.searchQuery || '';
   const [doctors, setDoctors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [activeFilter, setActiveFilter] = useState('All');
 
   const filters = ['All', 'Specialty', 'Experience', 'Fee', 'Gender', 'Rating'];
 
   useEffect(() => {
     const fetchDoctors = async () => {
+      setLoading(true);
       try {
         const params: any = {};
         if (searchQuery) params.search = searchQuery;
@@ -33,109 +37,270 @@ export default function DoctorsListScreen({ navigation }: any) {
         setLoading(false);
       }
     };
-    fetchDoctors();
+    
+    const timeoutId = setTimeout(() => {
+      fetchDoctors();
+    }, 500); // Debounce search
+
+    return () => clearTimeout(timeoutId);
   }, [searchQuery, activeFilter]);
 
   const renderItem = ({ item }: { item: any }) => {
     const avatarUrl = item.user?.profile?.avatarUrl;
     const isImageUrl = avatarUrl && (avatarUrl.startsWith('/') || avatarUrl.startsWith('http'));
+    
     return (
-      <View style={{
-        backgroundColor: '#fff',
-        borderRadius: radius(20),
-        padding: spacing(16),
-        marginBottom: spacing(16),
-        shadowColor: '#000',
-        shadowOpacity: 0.05,
-        shadowRadius: spacing(12),
-        elevation: 2,
-        borderWidth: 1,
-        borderColor: '#F1F5F9'
-      }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing(16) }}>
+      <Card style={styles.card}>
+        <View style={styles.cardHeader}>
           <Image
-            source={isImageUrl ? { uri: avatarUrl } : require('../../assets/doctor_1.png')}
-            style={{ width: spacing(70), height: spacing(70), borderRadius: radius(35), marginRight: spacing(16) }}
+            source={isImageUrl ? { uri: avatarUrl } : { uri: `https://ui-avatars.com/api/?name=${item.user?.profile?.firstName || 'D'}&background=E2E8F0&color=334155` }}
+            style={styles.avatar}
           />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fontSize(18), fontWeight: '800', color: '#0F172A' }}>
-              {item.user?.profile?.firstName} {item.user?.profile?.lastName}
+          <View style={styles.cardInfo}>
+            <Text style={styles.doctorName}>
+              Dr. {item.user?.profile?.firstName} {item.user?.profile?.lastName}
             </Text>
-            <Text style={{ fontSize: fontSize(14), color: '#64748B', marginTop: spacing(4), marginBottom: spacing(8) }}>
-              {item.specialization || item.specialty} • {item.experience || 5} yrs exp
+            <Text style={styles.doctorSpecialty}>
+              {item.specialization || item.specialty || 'General Practitioner'} • {item.experience || 5} yrs exp
             </Text>
-            <View style={{ flexDirection: 'row', gap: spacing(8) }}>
-              <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: spacing(10), paddingVertical: spacing(4), borderRadius: radius(12) }}>
-                <Text style={{ color: '#B45309', fontSize: fontSize(13), fontWeight: '800' }}>★ {item.rating || '4.8'}</Text>
+            <View style={styles.badgesContainer}>
+              <View style={styles.ratingBadge}>
+                <Text style={styles.ratingText}>★ {item.rating || '4.8'}</Text>
               </View>
-              <View style={{ backgroundColor: '#F0FDF4', paddingHorizontal: spacing(10), paddingVertical: spacing(4), borderRadius: radius(12) }}>
-                <Text style={{ color: '#16A34A', fontSize: fontSize(13), fontWeight: '800' }}>${item.consultationFee || 50}</Text>
+              <View style={styles.feeBadge}>
+                <Text style={styles.feeText}>${item.consultationFee || 50}</Text>
               </View>
             </View>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: spacing(12), borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: spacing(16) }}>
-          <TouchableOpacity
-            style={{ flex: 1, padding: spacing(12), borderRadius: radius(12), alignItems: 'center', borderWidth: 1, borderColor: '#20B2AA' }}
+        
+        <View style={styles.cardActions}>
+          <Button 
+            title="View Profile" 
+            variant="outline" 
             onPress={() => navigation.navigate('DoctorDetail', { doctorId: item._id, doctor: item })}
-          >
-            <Text style={{ color: '#20B2AA', fontWeight: '700' }}>View Profile</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{ flex: 1, padding: spacing(12), borderRadius: radius(12), alignItems: 'center', backgroundColor: '#20B2AA' }}
-            onPress={() => navigation.navigate('Booking', { doctor: item })}
-          >
-            <Text style={{ color: '#FFF', fontWeight: '700' }}>Book Appt</Text>
-          </TouchableOpacity>
+            style={styles.actionBtn}
+            textStyle={styles.actionBtnText}
+          />
+          <Button 
+            title="Book Appt" 
+            onPress={() => navigation.navigate('Booking', { 
+              doctorId: item._id, 
+              name: `Dr. ${item.user?.profile?.firstName} ${item.user?.profile?.lastName}`, 
+              specialty: item.specialization || item.specialty, 
+              doctor: item,
+              image: isImageUrl ? { uri: avatarUrl } : { uri: `https://ui-avatars.com/api/?name=${item.user?.profile?.firstName || 'D'}&background=E2E8F0&color=334155` }
+            })}
+            style={styles.actionBtn}
+          />
         </View>
-      </View>
+      </Card>
     );
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing(24), paddingTop: spacing(60), backgroundColor: '#FFF' }}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={{ fontSize: fontSize(24), color: '#0F172A' }}>←</Text>
-          </TouchableOpacity>
-          <Text style={{ fontSize: fontSize(20), fontWeight: '800', color: '#0F172A' }}>Find a Doctor</Text>
-          <View style={{ width: spacing(24) }} />
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', marginHorizontal: spacing(24), marginTop: spacing(16), paddingHorizontal: spacing(16), paddingVertical: spacing(12), borderRadius: radius(16), borderWidth: 1, borderColor: '#E2E8F0' }}>
-          <Text style={{ fontSize: fontSize(18), marginRight: spacing(12) }}>🔍</Text>
-          <TextInput
-            style={{ flex: 1, fontSize: fontSize(16), color: '#0F172A' }}
-            placeholder="Search doctors, specialties..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-        <View style={{ marginVertical: spacing(16) }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing(24), gap: spacing(8) }}>
-            {filters.map((f, i) => (
-              <TouchableOpacity
-                key={i}
-                style={[{ backgroundColor: '#FFF', paddingHorizontal: spacing(16), paddingVertical: spacing(8), borderRadius: radius(20), borderWidth: 1, borderColor: '#E2E8F0' }, activeFilter === f && { backgroundColor: '#20B2AA', borderColor: '#20B2AA' }]}
-                onPress={() => setActiveFilter(f)}
-              >
-                <Text style={[{ color: '#64748B', fontWeight: '600', fontSize: fontSize(14) }, activeFilter === f && { color: '#FFF' }]}>{f}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-        {loading ? (
-          <ActivityIndicator size="large" color="#20B2AA" style={{ marginTop: spacing(40) }} />
-        ) : (
-          <FlatList
-            data={doctors}
-            keyExtractor={(item) => item._id}
-            renderItem={renderItem}
-            contentContainerStyle={{ paddingHorizontal: spacing(24), paddingBottom: spacing(24) }}
-            ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: spacing(40), color: '#64748B' }}>No doctors found.</Text>}
-          />
-        )}
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Find a Doctor</Text>
+        <View style={styles.backBtn} />
       </View>
+
+      <View style={styles.searchContainer}>
+        <Input
+          placeholder="Search doctors, specialties..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          leftIcon={<Text style={styles.searchIcon}>🔍</Text>}
+          containerStyle={{ marginBottom: 0 }}
+        />
+      </View>
+
+      <View style={styles.filtersContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScroll}>
+          {filters.map((f, i) => (
+            <TouchableOpacity
+              key={i}
+              style={[
+                styles.filterChip,
+                activeFilter === f && styles.filterChipActive
+              ]}
+              onPress={() => setActiveFilter(f)}
+            >
+              <Text style={[
+                styles.filterChipText,
+                activeFilter === f && styles.filterChipTextActive
+              ]}>{f}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
+      ) : (
+        <FlatList
+          data={doctors}
+          keyExtractor={(item) => item._id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContainer}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>No doctors found matching your criteria.</Text>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 30,
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+  },
+  backBtnText: {
+    fontSize: 24,
+    color: theme.colors.textPrimary,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  searchContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    backgroundColor: theme.colors.background,
+  },
+  searchIcon: {
+    fontSize: 16,
+  },
+  filtersContainer: {
+    paddingVertical: 12,
+  },
+  filtersScroll: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  filterChip: {
+    backgroundColor: theme.colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  filterChipText: {
+    color: theme.colors.textSecondary,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  filterChipTextActive: {
+    color: theme.colors.white,
+  },
+  listContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  card: {
+    marginBottom: 16,
+    padding: 20,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  avatar: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    marginRight: 16,
+    backgroundColor: theme.colors.slate[100],
+  },
+  cardInfo: {
+    flex: 1,
+  },
+  doctorName: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.colors.textPrimary,
+  },
+  doctorSpecialty: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  badgesContainer: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  ratingBadge: {
+    backgroundColor: theme.colors.yellow[50],
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  ratingText: {
+    color: '#B45309', // Amber 700
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  feeBadge: {
+    backgroundColor: theme.colors.green[50],
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  feeText: {
+    color: theme.colors.green[600],
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+    paddingTop: 16,
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 10,
+  },
+  actionBtnText: {
+    fontSize: 14,
+  },
+  loader: {
+    marginTop: 40,
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 40,
+    color: theme.colors.textSecondary,
+  },
+});

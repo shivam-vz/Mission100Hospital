@@ -1,5 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform } from 'react-native';
+import { theme } from '../theme/colors';
+import Card from '../components/Card';
+import Button from '../components/Button';
 
 export default function DietScreen({ navigation }: any) {
   const meals = [
@@ -10,17 +13,17 @@ export default function DietScreen({ navigation }: any) {
   ];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.appBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtn}>← Back</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.appBarTitle}>Diet Plan</Text>
-        <View style={{ width: 60 }} />
+        <Text style={styles.headerTitle}>Diet Plan</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView style={styles.content}>
-        <View style={styles.summaryCard}>
+        <Card style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>Daily Nutrition Target</Text>
           <View style={styles.progressRow}>
             <View>
@@ -35,11 +38,11 @@ export default function DietScreen({ navigation }: any) {
           <View style={styles.progressBarBg}>
             <View style={[styles.progressBarFill, { width: '85%' }]} />
           </View>
-        </View>
+        </Card>
 
         <Text style={styles.sectionTitle}>Today's Meals</Text>
         {meals.map((meal, idx) => (
-          <View key={idx} style={styles.mealCard}>
+          <Card key={idx} style={styles.mealCard}>
             <View style={styles.mealIconBox}><Text style={styles.mealIcon}>{meal.icon}</Text></View>
             <View style={styles.mealInfo}>
               <View style={styles.mealHeader}>
@@ -49,51 +52,67 @@ export default function DietScreen({ navigation }: any) {
               <Text style={styles.mealItems}>{meal.items}</Text>
               <Text style={styles.mealCals}>{meal.cals} kcal</Text>
             </View>
-          </View>
+          </Card>
         ))}
 
-        <TouchableOpacity style={styles.primaryBtn}>
-          <Text style={styles.primaryBtnText}>+ Add Meal</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.aiBtn}>
-          <Text style={styles.aiBtnText}>🤖 Generate AI Diet Plan</Text>
-        </TouchableOpacity>
+        <Button 
+          title="+ Add Meal" 
+          onPress={() => {}} 
+          style={{ marginTop: 16, marginBottom: 16 }}
+        />
+        <Button 
+          title="🤖 Generate AI Diet Plan" 
+          variant="outline" 
+          onPress={() => {}} 
+        />
         <View style={{ height: 40 }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  appBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 24, paddingTop: 60, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { fontSize: 16, color: '#3B82F6', fontWeight: '600' },
-  appBarTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between', 
+    paddingHorizontal: 20, 
+    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingBottom: 16,
+    backgroundColor: theme.colors.card, 
+    borderBottomWidth: 1, 
+    borderBottomColor: theme.colors.borderLight 
+  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtnText: { fontSize: 24, color: theme.colors.textPrimary },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary },
+  headerSpacer: { width: 40 },
   content: { padding: 24 },
 
-  summaryCard: { backgroundColor: '#1E293B', padding: 24, borderRadius: 24, marginBottom: 32, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 8 },
-  summaryTitle: { color: '#94A3B8', fontSize: 14, fontWeight: '600', marginBottom: 12 },
+  summaryCard: { 
+    backgroundColor: theme.colors.slate[800], 
+    padding: 24, 
+    marginBottom: 32, 
+    borderWidth: 0
+  },
+  summaryTitle: { color: theme.colors.slate[300], fontSize: 14, fontWeight: '600', marginBottom: 12 },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 },
-  calsText: { color: '#FFF', fontSize: 28, fontWeight: '800' },
-  calsLabel: { color: '#64748B', fontSize: 14 },
+  calsText: { color: theme.colors.white, fontSize: 28, fontWeight: '800' },
+  calsLabel: { color: theme.colors.slate[300], fontSize: 14 },
   macros: { flexDirection: 'row', gap: 8 },
-  macroText: { color: '#E2E8F0', fontSize: 12, fontWeight: '700', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  macroText: { color: theme.colors.slate[100], fontSize: 12, fontWeight: '700', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   progressBarBg: { height: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 4 },
-  progressBarFill: { height: '100%', backgroundColor: '#22C55E', borderRadius: 4 },
+  progressBarFill: { height: '100%', backgroundColor: theme.colors.green[500], borderRadius: 4 },
 
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A', marginBottom: 16 },
-  mealCard: { flexDirection: 'row', backgroundColor: '#FFF', padding: 16, borderRadius: 20, marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' },
-  mealIconBox: { width: 56, height: 56, borderRadius: 16, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.textPrimary, marginBottom: 16 },
+  mealCard: { flexDirection: 'row', padding: 16, marginBottom: 16, alignItems: 'center' },
+  mealIconBox: { width: 56, height: 56, borderRadius: 16, backgroundColor: theme.colors.green[50], alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   mealIcon: { fontSize: 24 },
   mealInfo: { flex: 1 },
   mealHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  mealTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  mealTime: { fontSize: 12, color: '#64748B', fontWeight: '600' },
-  mealItems: { fontSize: 14, color: '#475569', marginBottom: 4 },
-  mealCals: { fontSize: 13, color: '#16A34A', fontWeight: '700' },
-
-  primaryBtn: { padding: 18, borderRadius: 16, backgroundColor: '#20B2AA', alignItems: 'center', marginBottom: 16, marginTop: 16 },
-  primaryBtnText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
-  aiBtn: { padding: 18, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 2, borderColor: '#E0F2FE', alignItems: 'center' },
-  aiBtnText: { color: '#0369A1', fontWeight: '800', fontSize: 16 },
+  mealTitle: { fontSize: 16, fontWeight: '800', color: theme.colors.textPrimary },
+  mealTime: { fontSize: 12, color: theme.colors.textSecondary, fontWeight: '600' },
+  mealItems: { fontSize: 14, color: theme.colors.textSecondary, marginBottom: 4 },
+  mealCals: { fontSize: 13, color: theme.colors.green[600], fontWeight: '700' },
 });
