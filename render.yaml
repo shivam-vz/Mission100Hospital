@@ -3,7 +3,7 @@ services:
     name: mission100-api
     env: node
     plan: free
-    buildCommand: corepack enable pnpm && pnpm install && pnpm build --filter @mission100/api...
+    buildCommand: corepack enable pnpm && pnpm install
     startCommand: cd apps/api && pnpm start
     envVars:
       - key: NODE_VERSION
