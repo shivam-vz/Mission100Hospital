@@ -1,13 +1,10 @@
 import mongoose from 'mongoose';
 import { HealthContent, User } from '../../models';
-import { env } from '../../config';
-import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
 
 dotenv.config({ path: path.join(process.cwd(), '.env') });
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 async function seedFeed() {
     try {

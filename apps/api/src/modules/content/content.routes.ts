@@ -6,7 +6,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../../middleware/auth';
 import { requireAdmin } from '../../middleware/rbac';
 import { validate } from '../../middleware/validate';
-import { paginationSchema, contentSchema } from '@mission100/validation';
+import { contentSchema } from '@mission100/validation';
 import { HealthContent, User } from '../../models';
 import { env } from '../../config';
 import { GoogleGenAI, Type, Schema } from '@google/genai';

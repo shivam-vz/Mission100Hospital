@@ -6,7 +6,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
-import { aiChatSchema, aiSymptomAssessmentSchema } from '@mission100/validation';
+import { aiSymptomAssessmentSchema } from '@mission100/validation';
 import { env } from '../../config';
 import { AIConversation, Consultation, SymptomAssessment, Doctor } from '../../models';
 import logger from '../../config/logger';

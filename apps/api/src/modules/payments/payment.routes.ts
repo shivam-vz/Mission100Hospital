@@ -94,7 +94,7 @@ router.post('/create-order', authenticate, validate(createPaymentSchema), async 
 // ─── Verify Payment (Client-side verification) ───
 router.post('/verify', authenticate, validate(verifyPaymentSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature, appointmentId } = req.body;
+    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
     // Verify signature using Razorpay secret
     if (env.razorpayKeySecret) {
