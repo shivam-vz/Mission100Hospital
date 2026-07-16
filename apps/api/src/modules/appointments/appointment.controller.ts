@@ -10,11 +10,18 @@ import { auditLog } from '../../middleware/audit';
 // ─── Book Appointment ───
 export async function bookAppointment(req: Request, res: Response, next: NextFunction) {
   try {
-    const { doctorId, date, startTime, type, reason, notes } = req.body;
+    const { doctorId, date, startTime, type, reason, notes, homeAddress } = req.body;
     const patientId = req.user!.id;
+
+    // Require homeAddress for OFFLINE (home visit) appointments
+    if (type === 'OFFLINE' && !homeAddress?.fullAddress) {
+      res.status(400).json({ success: false, error: 'Home address is required for in-person home-visit appointments.' });
+      return;
+    }
 
     const appointment = await appointmentService.bookAppointment({
       patientId, doctorId, date, startTime, type, reason, notes,
+      homeAddress: type === 'OFFLINE' ? homeAddress : undefined,
     });
 
     await auditLog(patientId, 'BOOK_APPOINTMENT', 'appointments', appointment._id.toString(), {

@@ -34,8 +34,15 @@ export const authenticate = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    let token = '';
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.query.token && typeof req.query.token === 'string') {
+      token = req.query.token;
+    }
+
+    if (!token) {
       res.status(401).json({
         success: false,
         error: 'Access denied. No token provided.',
@@ -43,7 +50,6 @@ export const authenticate = async (
       return;
     }
 
-    const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, env.jwtAccessSecret) as JwtPayload;
 
     // Verify user still exists and is active

@@ -16,7 +16,17 @@ async function seed() {
   console.log('Connected.');
 
   console.log('Clearing existing seed data...');
-  await Doctor.deleteMany({});
+  // Only delete seed doctors to preserve any user-added doctors (e.g. John Smith)
+  const seedEmails = [
+    'souvik@mission100.com',
+    'priya@mission100.com',
+    'rahul@mission100.com',
+    'anita@mission100.com',
+    'suresh@mission100.com'
+  ];
+  const usersToDelete = await User.find({ email: { $in: seedEmails } }).distinct('_id');
+  await Doctor.deleteMany({ userId: { $in: usersToDelete } });
+  await User.deleteMany({ email: { $in: seedEmails } });
 
   // Create sample doctors
   const doctorsData = [
@@ -26,85 +36,60 @@ async function seed() {
       exp: 5,
       fee: 500,
       rating: 4.9,
-      avatar: '/souvik.jpeg',
+      avatar: '👨‍⚕️',
       email: 'souvik@mission100.com',
       bio: 'Dr. Souvik Mahapatra is a dedicated and compassionate healthcare professional. With clinical experience as a General Physician and a background in comprehensive medical care, he is committed to providing holistic healthcare solutions and comprehensive patient care.\n\nAreas of Clinical Focus:\n- Comprehensive Medical Care\n- Patient Management\n- Preventive Healthcare',
       qualification: 'MBBS',
       languages: ['Hindi', 'English']
     },
     {
-      name: 'Ayushi Gangwar',
-      spec: 'Dietitian',
-      exp: 4,
-      fee: 400,
-      rating: 4.8,
-      avatar: '/ayushi.jpeg',
-      email: 'ayushi@mission100.com',
-      bio: 'Ayushi has expertise in clinical nutrition, personalized diet planning, and therapeutic nutrition counseling. She provides practical, evidence-based dietary guidance to help patients improve their health, drawing from her experience at Chandan Hospital.\n\nAreas of Clinical Focus:\n- Diabetes Management\n- Hypertension\n- Weight Management\n- Gluten-Free Diets',
-      qualification: 'M.Sc (Food and Nutrition)',
-      languages: ['Hindi', 'English']
-    },
-    {
-      name: 'Shikha Sharma',
-      spec: 'Clinical Nutritionist',
-      exp: 5,
-      fee: 450,
-      rating: 4.7,
-      avatar: '/shikha-sharma.jpeg',
-      email: 'shikha@mission100.com',
-      bio: 'Shikha Sharma is a clinical nutritionist with experience in hospital settings. She specializes in creating balanced, personalized diet plans tailored to both vegetarian and non-vegetarian lifestyles to support overall health and clinical recovery.\n\nAreas of Clinical Focus:\n- Clinical Nutrition\n- Vegetarian & Non-Vegetarian Diets\n- Medical Nutritional Therapy\n\nProfessional Accreditations:\n- Certified Dietitian Nutritionist',
-      qualification: 'MSc Nutrition Science',
-      languages: ['Hindi', 'English']
-    },
-    {
-      name: 'Dr. Ujjwal Kumar',
-      spec: 'General Physician',
-      exp: 7,
-      fee: 400,
-      rating: 4.8,
-      avatar: '/ujjawal2.jpeg',
-      email: 'ujjwal@mission100.com',
-      bio: 'Dr. Ujjwal Kumar is a dedicated and compassionate healthcare professional. With clinical experience as a Duty Medical Officer and a background in homeopathic medicine, he is committed to providing holistic healthcare solutions and comprehensive patient care.\n\nAreas of Clinical Focus:\n- Holistic Healthcare\n- Homeopathic Treatment\n- Patient Management\n- Emergency Handling',
-      qualification: 'BHMS',
-      languages: ['Hindi', 'English']
-    },
-    {
-      name: 'Ms. Laxmi Singh',
-      spec: 'Yoga Instructor',
-      exp: 6,
-      fee: 350,
-      rating: 4.9,
-      avatar: '/laxmi-singh2.jpeg',
-      email: 'laxmi@mission100.com',
-      bio: 'Ms. Laxmi Singh is a certified Yoga Instructor dedicated to promoting physical, mental, and emotional well-being through yoga. She holds a Post Graduation Diploma in Yoga Education and is certified by the Yoga Certification Board in Yoga Teaching and Evaluation. Her approach combines traditional yoga practices with modern wellness techniques to help individuals achieve a healthier and balanced lifestyle.\n\nAreas of Clinical Focus:\n- Yoga Teaching\n- Yoga Evaluation\n- Stress Management\n- Holistic Wellness\n- Lifestyle Improvement',
-      qualification: 'PG Diploma in Yoga Education',
-      languages: ['Hindi', 'English']
-    },
-    {
-      name: 'Priyanka Bhagat',
-      spec: 'Nutritionist & Weight Loss Expert',
-      exp: 6,
+      name: 'Dr. Priya Sharma',
+      spec: 'Cardiology',
+      exp: 12,
       fee: 500,
-      rating: 4.8,
-      avatar: '/priyanka-bhagat.jpeg',
-      email: 'priyanka@mission100.com',
-      bio: 'Priyanka Bhagat is a Nutritionist and Weight Loss Expert with 6 years of experience in the health and wellness industry. She specializes in nutrition counseling, lifestyle modification, weight management, and holistic wellness. With certifications in Principles of Nutrition, Gut Health, Holistic Health, and Integrative Dietetics, she helps clients achieve sustainable health goals through personalized nutrition strategies and evidence-based guidance. She has successfully guided more than 100 clients toward healthier lifestyles through consistent coaching, education, and wellness consultations.\n\nAreas of Clinical Focus:\n- Weight Loss Management\n- Nutrition Counseling\n- Lifestyle Modification\n- Holistic Wellness\n- Gut Health\n- Weight Gain Programs\n- Healthy Eating Habits\n- Preventive Healthcare',
-      qualification: 'Principles of Nutrition, Gut Health, Holistic Health, Integrative Dietetics',
+      rating: 4.9,
+      avatar: '👩‍⚕️',
+      email: 'priya@mission100.com',
+      bio: 'Dr. Priya Sharma is a certified cardiologist specializing in coronary artery disease, heart failure, and preventive cardiology.',
+      qualification: 'MD, DM (Cardiology)',
       languages: ['Hindi', 'English']
     },
     {
-      name: 'Mr. Aswin',
-      spec: 'Gym Trainer',
-      exp: 5,
-      fee: 300,
+      name: 'Dr. Rahul Verma',
+      spec: 'Dermatology',
+      exp: 8,
+      fee: 400,
       rating: 4.7,
-      avatar: '/aswiin.jpeg',
-      email: 'aswin@mission100.com',
-      bio: 'Mr. Aswin is a dedicated and compassionate fitness professional. With experience as a Fitness Trainer and Gym Coach at Anytime Fitness, he is committed to providing holistic fitness solutions and comprehensive client care.\n\nAreas of Clinical Focus:\n- Strength Training\n- Body Conditioning\n- Weight Management\n- Holistic Fitness\n- Gym Coaching\n- Personal Training\n- Exercise Programming\n- Injury Prevention\n\nProfessional Accreditations:\n- Certified Gym Trainer and Coach',
-      qualification: 'Anytime Fitness Gym Trainer and Coach',
+      avatar: '👨‍⚕️',
+      email: 'rahul@mission100.com',
+      bio: 'Dr. Rahul Verma is an expert dermatologist offering advanced treatments for skin, hair, and nail disorders.',
+      qualification: 'MD (Dermatology)',
       languages: ['Hindi', 'English']
     },
-
+    {
+      name: 'Dr. Anita Desai',
+      spec: 'Neurology',
+      exp: 15,
+      fee: 700,
+      rating: 4.8,
+      avatar: '👩‍⚕️',
+      email: 'anita@mission100.com',
+      bio: 'Dr. Anita Desai is a senior neurologist specializing in stroke care, epilepsy, and neurodegenerative disorders.',
+      qualification: 'MD, DM (Neurology)',
+      languages: ['Hindi', 'English']
+    },
+    {
+      name: 'Dr. Suresh Kumar',
+      spec: 'General Medicine',
+      exp: 6,
+      fee: 300,
+      rating: 4.6,
+      avatar: '👨‍⚕️',
+      email: 'suresh@mission100.com',
+      bio: 'Dr. Suresh Kumar is a general physician committed to providing comprehensive primary care and lifestyle advice.',
+      qualification: 'MBBS',
+      languages: ['Hindi', 'English']
+    }
   ];
 
   // Create sample patient

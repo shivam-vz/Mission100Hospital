@@ -3,8 +3,12 @@
 // ═══════════════════════════════════════════════════
 
 import dotenv from 'dotenv';
+import { resolve } from 'path';
 
-dotenv.config({ path: '../../.env' });
+// Load the monorepo root .env first (lower priority)
+dotenv.config({ path: resolve(__dirname, '../../../../.env') });
+// Load api-specific .env with override:true so it always wins
+dotenv.config({ path: resolve(__dirname, '../../.env'), override: true });
 
 // ─── Environment Variables ───
 export const env = {

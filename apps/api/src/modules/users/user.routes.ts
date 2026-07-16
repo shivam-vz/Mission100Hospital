@@ -19,6 +19,7 @@ router.put('/avatar', authenticate, userController.updateAvatar);
 
 // Medical History
 router.get('/medical-history', authenticate, userController.getMedicalHistory);
+router.get('/medical-history/:id/file', authenticate, userController.getMedicalHistoryFile);
 router.post('/medical-history', authenticate, validate(medicalHistorySchema), userController.addMedicalHistory);
 router.delete('/medical-history/:id', authenticate, userController.deleteMedicalHistory);
 

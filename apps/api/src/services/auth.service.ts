@@ -232,7 +232,7 @@ export async function googleLogin(data: {
     };
 }
 
-// ─── Verify Google ID Token ───
+// ─── Verify Google ID Token (supports both raw Google tokens and Firebase tokens) ───
 async function verifyGoogleToken(idToken: string): Promise<{
     sub: string;
     email: string;
@@ -241,37 +241,58 @@ async function verifyGoogleToken(idToken: string): Promise<{
     picture?: string;
 }> {
     try {
-        const response = await fetch(
+        // First try: verify as a raw Google ID token
+        const googleRes = await fetch(
             `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
         );
+        const googlePayload = await googleRes.json();
 
-        if (!response.ok) {
-            const errText = await response.text();
-            throw new AppError(401, `Google token verification failed: ${errText}`);
+        if (googleRes.ok && !googlePayload.error) {
+            return {
+                sub: googlePayload.sub,
+                email: googlePayload.email,
+                given_name: googlePayload.given_name,
+                family_name: googlePayload.family_name,
+                picture: googlePayload.picture,
+            };
         }
 
-        const payload = await response.json();
+        // Second try: verify as a Firebase ID token using Firebase's public key endpoint
+        const firebaseRes = await fetch(
+            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCKeS006bkCzsONdi2DLxyRQX9ida8ALqU`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idToken }),
+            }
+        );
+        const firebaseData = await firebaseRes.json();
 
-        // Verify the token has not expired
-        if (payload.error) {
-            throw new AppError(401, `Invalid Google token: ${payload.error_description || payload.error}`);
+        if (!firebaseRes.ok || firebaseData.error) {
+            throw new AppError(401, `Invalid token: ${firebaseData.error?.message || 'Could not verify identity'}`);
         }
 
-        // Verify audience (optional but recommended in production)
-        // In production, check payload.aud === GOOGLE_CLIENT_ID
+        const fbUser = firebaseData.users?.[0];
+        if (!fbUser) {
+            throw new AppError(401, 'Firebase user not found.');
+        }
+
+        // Firebase token: providerUserInfo may contain the Google profile
+        const googleProvider = fbUser.providerUserInfo?.find((p: any) => p.providerId === 'google.com');
 
         return {
-            sub: payload.sub,
-            email: payload.email,
-            given_name: payload.given_name,
-            family_name: payload.family_name,
-            picture: payload.picture,
+            sub: fbUser.localId,
+            email: fbUser.email,
+            given_name: googleProvider?.displayName?.split(' ')[0] || fbUser.displayName?.split(' ')[0],
+            family_name: googleProvider?.displayName?.split(' ').slice(1).join(' ') || fbUser.displayName?.split(' ').slice(1).join(' '),
+            picture: fbUser.photoUrl,
         };
     } catch (error) {
         if (error instanceof AppError) throw error;
-        throw new AppError(401, 'Failed to verify Google ID token.');
+        throw new AppError(401, 'Failed to verify token.');
     }
 }
+
 
 // ─── Apple Login ───
 export async function appleLogin(data: {

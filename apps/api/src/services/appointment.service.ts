@@ -14,8 +14,17 @@ export async function bookAppointment(data: {
     type: string;
     reason?: string;
     notes?: string;
+    homeAddress?: {
+        street?: string;
+        city?: string;
+        state?: string;
+        pincode?: string;
+        lat?: number;
+        lng?: number;
+        fullAddress?: string;
+    };
 }) {
-    const { patientId, doctorId, date, startTime, type, reason, notes } = data;
+    const { patientId, doctorId, date, startTime, type, reason, notes, homeAddress } = data;
 
     // Verify doctor exists
     const doctor = await Doctor.findById(doctorId).lean();
@@ -50,6 +59,7 @@ export async function bookAppointment(data: {
         reason,
         notes,
         status: 'PENDING',
+        ...(type === 'OFFLINE' && homeAddress ? { homeAddress } : {}),
     });
 
     // Create consultation record for online appointments

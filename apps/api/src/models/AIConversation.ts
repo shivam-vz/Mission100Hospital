@@ -9,8 +9,10 @@ import { Schema, model } from 'mongoose';
 
 const AIMessageSubSchema = new Schema({
     role: { type: String, enum: ['system', 'assistant', 'user'], required: true },
-    content: { type: String, required: true },
+    content: { type: String, default: '' },
+    imageUrl: { type: String },
     timestamp: { type: Date, default: Date.now },
+    recommendedDoctor: { type: Object },
 }, { _id: true });
 
 const AISummarySubSchema = new Schema({

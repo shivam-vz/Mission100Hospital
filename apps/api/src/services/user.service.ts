@@ -4,7 +4,7 @@
 // Note: medicalHistory, allergies, medications are embedded in User
 // ═══════════════════════════════════════════════════
 
-import { User, Appointment, Consultation, WellnessGoal, HappinessIndex } from '../models';
+import { User, Appointment, Consultation, WellnessGoal, HappinessIndex, MedicalRecord } from '../models';
 import { calculateHealthScore } from '@mission100/utils';
 
 // ─── Get Profile ───
@@ -60,8 +60,35 @@ export async function updateAvatar(userId: string, avatarUrl: string) {
 // ─── Medical History (embedded in User) ───
 
 export async function getMedicalHistory(userId: string) {
-    const user = await User.findById(userId).select('medicalHistory').lean();
-    return user?.medicalHistory || [];
+    const [user, records] = await Promise.all([
+        User.findById(userId).select('medicalHistory').lean(),
+        MedicalRecord.find({ userId }, { 'files.url': 0 }).lean()
+    ]);
+    
+    const embeddedRecords = user?.medicalHistory || [];
+    const mappedEmbedded = embeddedRecords.map((r: any) => ({
+        _id: r._id,
+        type: 'OTHER',
+        title: r.condition,
+        description: r.notes || (r.status ? `Status: ${r.status}` : ''),
+        date: r.diagnosedDate || new Date(),
+        attachments: []
+    }));
+
+    const mappedCollection = records.map((r: any) => ({
+        _id: r._id,
+        type: r.type,
+        title: r.title,
+        description: r.extractedData?.summary || '',
+        date: r.date,
+        doctor: r.doctorName,
+        facility: r.facility,
+        attachments: r.files?.map((f: any) => f.fileName) || []
+    }));
+
+    return [...mappedEmbedded, ...mappedCollection].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
 }
 
 export async function addMedicalHistory(userId: string, entry: {

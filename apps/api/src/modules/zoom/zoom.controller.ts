@@ -42,6 +42,76 @@ export async function generateSignature(req: Request, res: Response, next: NextF
     }
 }
 
+// ─── Join SDK ───
+// POST /api/zoom/join-sdk/:appointmentId
+// Creates meeting (or reuses existing) + returns SDK signature in one call
+export async function joinSdk(req: Request, res: Response, next: NextFunction) {
+    try {
+        const { appointmentId } = req.params;
+        const userId = req.user!.id;
+        const userRole = req.user!.role;
+        const isHost = userRole === 'DOCTOR';
+        const sdkRole = isHost ? 1 : 0;
+
+        // Ensure a meeting record exists (create if it doesn't)
+        let meeting: any = null;
+        try {
+            meeting = await zoomService.getMeetingDetails(appointmentId);
+        } catch {
+            // Meeting doesn't exist, create it
+        }
+
+        if (!meeting || meeting.status === 'ENDED' || meeting.status === 'CANCELLED') {
+            try {
+                // Create meeting (will use SDK-only fallback if no REST credentials)
+                meeting = await zoomService.createMeeting({
+                    appointmentId,
+                    doctorId: req.body.doctorId || '',
+                    patientId: userId,
+                    topic: 'Mission100 Medical Consultation',
+                    duration: 30,
+                });
+            } catch (createErr: any) {
+                // If appointment doesn't exist in DB, generate SDK-only credentials directly
+                logger.warn(`Could not create meeting for ${appointmentId}: ${createErr.message}. Using SDK-only mode.`);
+                const crypto = await import('crypto');
+                const hash = crypto.createHash('sha256').update(appointmentId).digest('hex');
+                const numericId = BigInt('0x' + hash.substring(0, 15)).toString().substring(0, 10);
+                const sdkOnlyMeetingId = numericId.padStart(10, '7');
+                const sdkPassword = hash.substring(0, 8);
+                
+                meeting = {
+                    zoomMeetingId: sdkOnlyMeetingId,
+                    meetingPassword: sdkPassword,
+                };
+            }
+        }
+
+        // Generate real SDK signature
+        const signature = zoomService.generateZoomSDKSignature(meeting.zoomMeetingId, sdkRole);
+
+        await auditLog(userId, 'JOIN_ZOOM_SDK', 'zoom_meetings', appointmentId, {
+            meetingNumber: meeting.zoomMeetingId,
+            isHost,
+        }, req);
+
+        res.json({
+            success: true,
+            data: {
+                meetingNumber: meeting.zoomMeetingId,
+                meetingPassword: meeting.meetingPassword,
+                signature,
+                sdkKey: process.env.ZOOM_SDK_KEY || '',
+                isHost,
+                userName: isHost ? 'Doctor' : 'Patient',
+            },
+        });
+    } catch (error: any) {
+        logger.error('Join SDK error:', error);
+        next(error);
+    }
+}
+
 // ─── Create Meeting ───
 // POST /api/zoom/meetings
 export async function createMeeting(req: Request, res: Response, next: NextFunction) {

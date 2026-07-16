@@ -4,8 +4,27 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback, useRef } from 'react';
 import { Routes, Route, Navigate, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import ZoomMtgEmbedded from '@zoom/meetingsdk/embedded';
-import api from '../../web/src/services/api';
+// Dynamic loader for Zoom Embedded SDK
+const loadZoomSDK = (): Promise<any> => {
+  return new Promise((resolve, reject) => {
+    if ((window as any).ZoomMtgEmbedded) {
+      resolve((window as any).ZoomMtgEmbedded);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://source.zoom.us/3.1.6/lib/ZoomMtgEmbedded.js';
+    script.onload = () => {
+      if ((window as any).ZoomMtgEmbedded) {
+        resolve((window as any).ZoomMtgEmbedded);
+      } else {
+        reject(new Error('Zoom SDK loaded but not found on window'));
+      }
+    };
+    script.onerror = () => reject(new Error('Failed to load Zoom SDK script'));
+    document.head.appendChild(script);
+  });
+};
+import api from './services/api';
 import { formatTime, formatDate, formatCurrency } from '@mission100/utils';
 
 // ─── Auth Context ───
@@ -706,7 +725,7 @@ function DoctorVideoCall() {
   const [signature, setSignature] = useState('');
 
   const zoomContainerRef = useRef<HTMLDivElement>(null);
-  const clientRef = useRef<ReturnType<typeof ZoomMtgEmbedded.createClient> | null>(null);
+  const clientRef = useRef<any>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const meetingEndedRef = useRef(false);
 
@@ -745,6 +764,7 @@ function DoctorVideoCall() {
     if (!zoomContainerRef.current || !meetingNumber || !signature || !sdkKey) return;
     setPhase('joining');
     try {
+      const ZoomMtgEmbedded = await loadZoomSDK();
       const client = ZoomMtgEmbedded.createClient();
       clientRef.current = client;
       await client.init({ zoomAppRoot: zoomContainerRef.current, language: 'en-US', patchJsMedia: true, leaveOnPageUnload: true });

@@ -51,6 +51,7 @@ function AdminLayout() {
     { path: '/doctors', icon: '👨‍⚕️', label: 'Doctors' },
     { path: '/appointments', icon: '📅', label: 'Appointments' },
     { path: '/payments', icon: '💳', label: 'Payments' },
+    { path: '/medical-records', icon: '🗂️', label: 'Medical Records' },
     { path: '/content', icon: '📚', label: 'Content' },
     { path: '/ai-logs', icon: '🤖', label: 'AI Logs' },
     { path: '/audit', icon: '🔍', label: 'Audit Logs' },
@@ -757,6 +758,279 @@ function AuditPage() {
 }
 
 // ──────────────────────────────────────────────────────
+// Medical Records Page
+// ──────────────────────────────────────────────────────
+function MedicalRecordsPage() {
+  const [users, setUsers] = useState<any[]>([]);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [records, setRecords] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadingRecords, setLoadingRecords] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState('');
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [form, setForm] = useState({ title: '', type: 'OTHER', date: new Date().toISOString().slice(0, 10), facility: '', doctorName: '', notes: '' });
+  const [file, setFile] = useState<File | null>(null);
+
+  const searchUsers = async () => {
+    if (!userSearch.trim()) return;
+    setLoadingUsers(true);
+    try {
+      const BASE = 'http://localhost:4000/api';
+      const token = localStorage.getItem('accessToken');
+      const res = await fetch(`${BASE}/admin/users?search=${encodeURIComponent(userSearch)}&role=PATIENT&limit=20`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      setUsers(data.data || []);
+    } catch { setUsers([]); } finally { setLoadingUsers(false); }
+  };
+
+  const fetchRecords = async (userId: string) => {
+    setLoadingRecords(true);
+    try {
+      const BASE = 'http://localhost:4000/api';
+      const token = localStorage.getItem('accessToken');
+      const res = await fetch(`${BASE}/admin/medical-records?userId=${userId}`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      setRecords(data.data || []);
+    } catch { setRecords([]); } finally { setLoadingRecords(false); }
+  };
+
+  const selectUser = (u: any) => { setSelectedUser(u); fetchRecords(u._id || u.id); };
+
+  const handleUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file || !selectedUser) return;
+    setUploading(true); setUploadError(''); setUploadSuccess('');
+    try {
+      const BASE = 'http://localhost:4000/api';
+      const token = localStorage.getItem('accessToken');
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', form.title);
+      fd.append('type', form.type);
+      fd.append('date', form.date);
+      fd.append('facility', form.facility);
+      fd.append('doctorName', form.doctorName);
+      fd.append('notes', form.notes);
+      const res = await fetch(`${BASE}/admin/users/${selectedUser._id || selectedUser.id}/medical-records`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUploadSuccess('Record uploaded successfully!');
+        setFile(null); setForm({ title: '', type: 'OTHER', date: new Date().toISOString().slice(0, 10), facility: '', doctorName: '', notes: '' });
+        setShowUploadModal(false);
+        fetchRecords(selectedUser._id || selectedUser.id);
+      } else { setUploadError(data.error || 'Upload failed.'); }
+    } catch (err: any) { setUploadError(err.message); } finally { setUploading(false); }
+  };
+
+  const deleteRecord = async (id: string) => {
+    if (!confirm('Delete this medical record?')) return;
+    const BASE = 'http://localhost:4000/api';
+    const token = localStorage.getItem('accessToken');
+    await fetch(`${BASE}/admin/medical-records/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    fetchRecords(selectedUser._id || selectedUser.id);
+  };
+
+  const RECORD_TYPES = ['LAB_REPORT', 'IMAGING', 'DISCHARGE_SUMMARY', 'VACCINATION', 'PROCEDURE', 'OTHER'];
+
+  return (
+    <div>
+      <div className="page-header">
+        <h2 className="page-title">🗂️ Medical Records</h2>
+        <p className="page-subtitle">Upload and manage patient medical records & PDF reports</p>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '1.5rem', alignItems: 'start' }}>
+
+        {/* Patient Search Panel */}
+        <div className="card" style={{ padding: '1.25rem' }}>
+          <h3 style={{ fontWeight: 700, marginBottom: '1rem', fontSize: '1rem' }}>🔍 Find Patient</h3>
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+            <input
+              className="form-input"
+              placeholder="Search by name or email..."
+              value={userSearch}
+              onChange={e => setUserSearch(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && searchUsers()}
+            />
+            <button className="btn btn-primary" onClick={searchUsers} disabled={loadingUsers}>
+              {loadingUsers ? '...' : '🔍'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 400, overflowY: 'auto' }}>
+            {users.length === 0 && <p style={{ color: 'var(--text-tertiary)', fontSize: '0.85rem', textAlign: 'center', padding: '1rem' }}>Search for a patient above</p>}
+            {users.map(u => (
+              <button
+                key={u._id || u.id}
+                onClick={() => selectUser(u)}
+                style={{
+                  padding: '0.75rem 1rem', borderRadius: 10, border: selectedUser?._id === u._id ? '2px solid #6366f1' : '1.5px solid var(--border-color)',
+                  background: selectedUser?._id === u._id ? '#eef2ff' : 'var(--bg-secondary)',
+                  cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s'
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{u.profile?.firstName} {u.profile?.lastName}</div>
+                <div style={{ color: 'var(--text-tertiary)', fontSize: '0.78rem', marginTop: 2 }}>{u.email}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Records Panel */}
+        <div>
+          {!selectedUser ? (
+            <div className="card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📂</div>
+              <p>Select a patient to view or upload their medical records</p>
+            </div>
+          ) : (
+            <>
+              {/* Patient Header */}
+              <div className="card" style={{ padding: '1rem 1.25rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: '1.05rem' }}>{selectedUser.profile?.firstName} {selectedUser.profile?.lastName}</p>
+                  <p style={{ color: 'var(--text-tertiary)', fontSize: '0.82rem' }}>{selectedUser.email} &bull; {records.length} record{records.length !== 1 ? 's' : ''}</p>
+                </div>
+                <button className="btn btn-primary" style={{ gap: '0.4rem' }} onClick={() => { setShowUploadModal(true); setUploadError(''); setUploadSuccess(''); }}>
+                  ➕ Upload PDF
+                </button>
+              </div>
+
+              {uploadSuccess && <div style={{ background: '#dcfce7', color: '#166534', padding: '0.75rem 1rem', borderRadius: 10, marginBottom: '1rem', fontWeight: 500 }}>✅ {uploadSuccess}</div>}
+
+              {/* Records List */}
+              {loadingRecords ? (
+                <div style={{ textAlign: 'center', padding: '3rem' }}><div className="spinner" /></div>
+              ) : records.length === 0 ? (
+                <div className="card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📄</div>
+                  <p>No medical records found for this patient.</p>
+                  <p style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>Click "Upload PDF" to add the first record.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {records.map((rec: any) => (
+                    <div key={rec._id} className="card" style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: 44, height: 44, background: '#f1f5f9', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>
+                        {rec.files?.[0]?.fileType === 'pdf' ? '📄' : '🖼️'}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontWeight: 600, fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{rec.title}</p>
+                        <p style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem', marginTop: 2 }}>
+                          {rec.type.replace('_', ' ')} &bull; {new Date(rec.date).toLocaleDateString()}
+                          {rec.facility && ` · ${rec.facility}`}
+                          {rec.doctorName && ` · Dr. ${rec.doctorName}`}
+                        </p>
+                        {rec.extractedData?.summary && <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: 3, fontStyle: 'italic' }}>{rec.extractedData.summary}</p>}
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                        <a
+                          href={`http://localhost:4000/api/admin/medical-records/${rec._id}/file`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary"
+                          style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}
+                        >👁️ View</a>
+                        <button
+                          className="btn"
+                          style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', background: '#fee2e2', color: '#b91c1c', border: 'none' }}
+                          onClick={() => deleteRecord(rec._id)}
+                        >🗑️</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Upload Modal */}
+      {showUploadModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
+          <div className="card animate-scale-in" style={{ width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ fontWeight: 700, fontSize: '1.1rem' }}>📤 Upload Medical Record</h3>
+              <button onClick={() => setShowUploadModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>✕</button>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>Uploading for: <strong>{selectedUser?.profile?.firstName} {selectedUser?.profile?.lastName}</strong></p>
+            {uploadError && <div style={{ background: '#fee2e2', color: '#b91c1c', padding: '0.65rem 1rem', borderRadius: 8, marginBottom: '1rem', fontSize: '0.85rem' }}>{uploadError}</div>}
+            <form onSubmit={handleUpload}>
+              <div className="form-group">
+                <label className="form-label">Title *</label>
+                <input className="form-input" placeholder="e.g. Blood Test Report - July 2026" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} required />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Type</label>
+                  <select className="form-input" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+                    {RECORD_TYPES.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Date</label>
+                  <input type="date" className="form-input" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Facility</label>
+                  <input className="form-input" placeholder="Hospital / Lab name" value={form.facility} onChange={e => setForm(f => ({ ...f, facility: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Doctor Name</label>
+                  <input className="form-input" placeholder="Dr. Sharma" value={form.doctorName} onChange={e => setForm(f => ({ ...f, doctorName: e.target.value }))} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Notes / Summary</label>
+                <textarea className="form-input" rows={2} placeholder="Optional notes about this record..." value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} style={{ resize: 'vertical' }} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">PDF / Image File *</label>
+                <div style={{ border: '2px dashed var(--border-color)', borderRadius: 10, padding: '1.25rem', textAlign: 'center', background: 'var(--bg-tertiary)', cursor: 'pointer' }}
+                  onDragOver={e => { e.preventDefault(); }}
+                  onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setFile(f); }}
+                  onClick={() => document.getElementById('mr-file-input')?.click()}
+                >
+                  <input id="mr-file-input" type="file" accept="application/pdf,image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) setFile(f); }} />
+                  {file ? (
+                    <div>
+                      <div style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>📄</div>
+                      <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{file.name}</p>
+                      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.78rem' }}>{(file.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{ fontSize: '2rem', marginBottom: '0.25rem' }}>📁</div>
+                      <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>Click or drag & drop</p>
+                      <p style={{ color: 'var(--text-tertiary)', fontSize: '0.78rem' }}>PDF or image files up to 20MB</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowUploadModal(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={uploading || !file}>
+                  {uploading ? '⏳ Uploading...' : '📤 Upload Record'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────
 // Login
 // ──────────────────────────────────────────────────────
 function AdminLogin() {
@@ -804,6 +1078,7 @@ function AppRoutes() {
         <Route path="/doctors" element={<DoctorsPage />} />
         <Route path="/appointments" element={<AppointmentsPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/medical-records" element={<MedicalRecordsPage />} />
         <Route path="/content" element={<ContentPage />} />
         <Route path="/ai-logs" element={<AILogsPage />} />
         <Route path="/audit" element={<AuditPage />} />

@@ -174,6 +174,15 @@ export const bookAppointmentSchema = z.object({
   type: z.enum(['ONLINE', 'OFFLINE']),
   reason: z.string().max(500).optional(),
   notes: z.string().max(1000).optional(),
+  homeAddress: z.object({
+    street: z.string().max(300).optional(),
+    city: z.string().max(100).optional(),
+    state: z.string().max(100).optional(),
+    pincode: z.string().max(10).optional(),
+    lat: z.number().nullable().optional(),
+    lng: z.number().nullable().optional(),
+    fullAddress: z.string().max(500).optional(),
+  }).optional(),
 });
 
 export const updateAppointmentSchema = z.object({
@@ -229,6 +238,7 @@ export const verifyPaymentSchema = z.object({
   razorpayOrderId: z.string(),
   razorpayPaymentId: z.string(),
   razorpaySignature: z.string(),
+  appointmentId: z.string().optional(),
 });
 
 // ─── Notification Schemas ───

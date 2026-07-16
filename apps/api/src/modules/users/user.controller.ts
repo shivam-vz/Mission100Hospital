@@ -4,6 +4,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import * as userService from '../../services/user.service';
+import { MedicalRecord } from '../../models/MedicalRecord';
 
 // ─── Get Profile ───
 export async function getProfile(req: Request, res: Response, next: NextFunction) {
@@ -45,6 +46,29 @@ export async function getMedicalHistory(req: Request, res: Response, next: NextF
   try {
     const history = await userService.getMedicalHistory(req.user!.id);
     res.json({ success: true, data: history });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMedicalHistoryFile(req: Request, res: Response, next: NextFunction) {
+  try {
+    const record = await MedicalRecord.findOne({ _id: req.params.id, userId: req.user!.id }).select('files').lean() as any;
+    if (!record || !record.files?.length) {
+      res.status(404).json({ success: false, error: 'File not found.' });
+      return;
+    }
+    const file = record.files[0];
+    if (!file.url || !file.url.startsWith('data:')) {
+      res.status(404).json({ success: false, error: 'File data unavailable.' });
+      return;
+    }
+    const [header, base64Data] = file.url.split(',');
+    const mimeType = header.split(':')[1].split(';')[0];
+    const buffer = Buffer.from(base64Data, 'base64');
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.fileName}"`);
+    res.send(buffer);
   } catch (error) {
     next(error);
   }

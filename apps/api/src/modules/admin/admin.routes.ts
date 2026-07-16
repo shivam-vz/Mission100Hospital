@@ -11,6 +11,22 @@ import { validate } from '../../middleware/validate';
 import { paginationSchema } from '@mission100/validation';
 import * as adminService from '../../services/admin.service';
 import { getRevenueByMonth } from '../../services/payment.service';
+import multer from 'multer';
+import { MedicalRecord } from '../../models/MedicalRecord';
+import { User } from '../../models/User';
+
+// ─── Multer: memory storage for PDF uploads ───
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'application/pdf' || file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF and image files are allowed.'));
+    }
+  },
+});
 
 const router = Router();
 
@@ -246,6 +262,139 @@ router.get('/logs', validate(paginationSchema, 'query'), async (req: Request, re
       limit: Number(limit),
     });
     res.json({ success: true, data: result.logs, pagination: result.meta });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ──────────────────────────────────────────────────
+// Medical Records (Admin → User PDF Upload)
+// ──────────────────────────────────────────────────
+
+// GET /admin/medical-records?userId=...
+router.get('/medical-records', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId, page = '1', limit = '20' } = req.query;
+    const filter: any = {};
+    if (userId) filter.userId = userId;
+    const skip = (Number(page) - 1) * Number(limit);
+    const [records, total] = await Promise.all([
+      MedicalRecord.find(filter, { 'files.url': 0 }).sort({ date: -1 }).skip(skip).limit(Number(limit)).lean(),
+      MedicalRecord.countDocuments(filter),
+    ]);
+    res.json({
+      success: true,
+      data: records,
+      pagination: { page: Number(page), limit: Number(limit), total, totalPages: Math.ceil(total / Number(limit)) },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /admin/users/:id/medical-records  (upload PDF to a specific patient)
+router.post('/users/:id/medical-records', upload.single('file'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id: userId } = req.params;
+    const { title, type = 'OTHER', date, facility, doctorName, notes } = req.body;
+
+    // Validate user exists
+    const user = await User.findById(userId).lean();
+    if (!user) {
+      res.status(404).json({ success: false, error: 'Patient not found.' });
+      return;
+    }
+
+    if (!req.file) {
+      res.status(400).json({ success: false, error: 'No file uploaded.' });
+      return;
+    }
+
+    if (!title) {
+      res.status(400).json({ success: false, error: 'Title is required.' });
+      return;
+    }
+
+    // Convert file buffer to base64 data URL (no S3 needed for local dev)
+    const mimeType = req.file.mimetype;
+    const base64 = req.file.buffer.toString('base64');
+    const dataUrl = `data:${mimeType};base64,${base64}`;
+
+    const record = await MedicalRecord.create({
+      userId,
+      title: title.trim(),
+      type,
+      date: date ? new Date(date) : new Date(),
+      facility: facility?.trim(),
+      doctorName: doctorName?.trim(),
+      files: [{
+        url: dataUrl,
+        fileName: req.file.originalname,
+        fileType: mimeType === 'application/pdf' ? 'pdf' : 'image',
+        fileSize: req.file.size,
+      }],
+      extractedData: notes ? { summary: notes } : undefined,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Medical record uploaded successfully.',
+      data: {
+        _id: record._id,
+        title: record.get('title'),
+        type: record.get('type'),
+        date: record.get('date'),
+        facility: record.get('facility'),
+        doctorName: record.get('doctorName'),
+        userId: record.get('userId'),
+        files: [{
+          fileName: req.file!.originalname,
+          fileType: req.file!.mimetype === 'application/pdf' ? 'pdf' : 'image',
+          fileSize: req.file!.size,
+        }],
+        createdAt: record.get('createdAt'),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /admin/medical-records/:id/file  (serve the actual file)
+router.get('/medical-records/:id/file', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const record = await MedicalRecord.findById(req.params.id).select('files').lean() as any;
+    if (!record || !record.files?.length) {
+      res.status(404).json({ success: false, error: 'File not found.' });
+      return;
+    }
+    const file = record.files[0];
+    if (!file.url || !file.url.startsWith('data:')) {
+      res.status(404).json({ success: false, error: 'File data unavailable.' });
+      return;
+    }
+    // Parse data URL: data:<mime>;base64,<data>
+    const [header, base64Data] = file.url.split(',');
+    const mimeType = header.split(':')[1].split(';')[0];
+    const buffer = Buffer.from(base64Data, 'base64');
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.fileName || 'record'}"`);
+    res.setHeader('Content-Length', buffer.length);
+    res.send(buffer);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// DELETE /admin/medical-records/:id
+router.delete('/medical-records/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const record = await MedicalRecord.findByIdAndDelete(req.params.id);
+    if (!record) {
+      res.status(404).json({ success: false, error: 'Record not found.' });
+      return;
+    }
+    res.json({ success: true, message: 'Medical record deleted.' });
   } catch (error) {
     next(error);
   }

@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const uri = 'mongodb+srv://shivamkumar981198_db_user:6LWnepvny4kBj0m2@cluster0.av9exse.mongodb.net/mission100?appName=Cluster0';
+const uri = 'mongodb://localhost:27017/mission100
 
 async function checkDoctors() {
   try {

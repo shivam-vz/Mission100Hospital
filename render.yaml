@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: mission100-api
+    env: node
+    plan: free
+    buildCommand: corepack enable pnpm && pnpm install && pnpm build --filter @mission100/api...
+    startCommand: cd apps/api && pnpm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: PORT
+        value: 4000

@@ -133,7 +133,18 @@ export default function Login() {
     <div className="phone-frame">
       <div className="auth-screen">
         {/* ─── Header ─── */}
-        <div className="auth-header" style={{ paddingBottom: 16 }}>
+        <div style={{ position: 'absolute', top: 16, left: 16 }}>
+          <button
+            onClick={() => window.history.back()}
+            style={{
+              background: 'none', border: 'none', fontSize: '1.2rem',
+              color: 'var(--text-secondary, #64748B)', cursor: 'pointer'
+            }}
+          >
+            ←
+          </button>
+        </div>
+        <div className="auth-header" style={{ paddingBottom: 16, paddingTop: 16 }}>
           <img
             src="/logo.png"
             alt="Mission100 Logo"

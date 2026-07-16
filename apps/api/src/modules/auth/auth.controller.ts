@@ -5,6 +5,7 @@
 import { Request, Response, NextFunction } from 'express';
 import * as authService from '../../services/auth.service';
 import logger from '../../config/logger';
+import { User } from '../../models';
 
 // ─── Register ───
 export async function register(req: Request, res: Response, next: NextFunction) {
@@ -176,5 +177,18 @@ export async function changePassword(req: Request, res: Response, next: NextFunc
     const { currentPassword, newPassword } = req.body;
     await authService.changePassword(req.user!.id, currentPassword, newPassword);
     res.json({ success: true, message: 'Password changed successfully.' });
+  } catch (error) { next(error); }
+}
+
+// ─── Dev Delete User (Dev Only) ───
+export async function devDeleteUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      res.status(400).json({ success: false, error: 'Email is required' });
+      return;
+    }
+    const result = await User.deleteOne({ email });
+    res.json({ success: true, message: `Deleted ${result.deletedCount} user(s) with email ${email}` });
   } catch (error) { next(error); }
 }

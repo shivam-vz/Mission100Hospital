@@ -11,6 +11,7 @@ import { env } from '../../config';
 import { AIConversation, Consultation, SymptomAssessment, Doctor } from '../../models';
 import logger from '../../config/logger';
 import { GoogleGenAI, Type, Schema } from '@google/genai';
+import { z } from 'zod';
 
 const router = Router();
 const ai = env.geminiApiKey ? new GoogleGenAI({ apiKey: env.geminiApiKey }) : null;
@@ -33,6 +34,7 @@ IMPORTANT: When you have gathered enough information (typically after 3-5 exchan
 Do NOT output markdown formatting like \`\`\`json, just output the raw JSON object.`,
 
   SYMPTOM_CHECKER: `You are Mission100's AI Symptom Checker. Help patients understand their symptoms.
+- You are equipped to analyze images provided by the user (such as skin rashes, eye redness, throat photos, swellings, or medical reports/prescriptions) to help evaluate their symptoms.
 - Ask clarifying questions about symptoms one at a time
 - Be empathetic and reassuring
 - After 3-5 exchanges, when you have enough information, output a JSON response with:
@@ -58,10 +60,18 @@ Do NOT output markdown formatting like \`\`\`json, just output the raw JSON obje
 - Be friendly and accessible`,
 };
 
+const localAiChatSchema = z.object({
+  conversationId: z.string().optional(),
+  message: z.string(),
+  type: z.enum(['PRE_CONSULTATION', 'SYMPTOM_CHECKER', 'WELLNESS_COACH', 'HEALTH_FAQ']),
+  consultationId: z.string().optional(),
+  image: z.string().optional(), // base64 string
+});
+
 // ─── Chat with AI ───
-router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/chat', authenticate, validate(localAiChatSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { conversationId, message, type, consultationId } = req.body;
+    const { conversationId, message, type, consultationId, image } = req.body;
     const userId = req.user!.id;
 
     let conversation;
@@ -84,6 +94,7 @@ router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, 
     const userMessage = {
       role: 'user' as const,
       content: message,
+      imageUrl: image || undefined,
       timestamp: new Date().toISOString(),
     };
     const updatedMessages = [...existingMessages, userMessage];
@@ -91,13 +102,36 @@ router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, 
     let aiResponse = '';
     let summary: any = null;
     let assessmentId: string | null = null;
+    let recommendedDoctorDoc: any = null;
 
     if (ai) {
       try {
-        const geminiMessages = updatedMessages.map((m: any) => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }],
-        }));
+        logger.info(`Formatting Gemini Messages. Count: ${updatedMessages.length}`);
+        const geminiMessages = updatedMessages.map((m: any) => {
+          let textContent = m.content || '';
+          if (!textContent.trim() && m.imageUrl) {
+             textContent = "Please analyze this image carefully. Identify any visible medical problems (such as a dark mark, wound, rash, swelling, etc.). Provide a detailed assessment of what it could be and suggest potential cures, treatments, or next steps.";
+          }
+          const parts: any[] = [{ text: textContent }];
+          if (m.imageUrl && m.imageUrl.startsWith('data:image')) {
+            const match = m.imageUrl.match(/^data:([^;]+);base64,(.+)$/);
+            if (match) {
+              logger.info(`Adding image part. MIME: ${match[1]}, Base64 Length: ${match[2].length}`);
+              parts.push({
+                inlineData: {
+                  mimeType: match[1],
+                  data: match[2],
+                },
+              });
+            } else {
+              logger.warn(`m.imageUrl starts with data:image but matches regex? false`);
+            }
+          }
+          return {
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts,
+          };
+        });
 
         const isStructuredType = type === 'PRE_CONSULTATION' || type === 'SYMPTOM_CHECKER';
 
@@ -109,6 +143,10 @@ router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, 
               responseToUser: {
                 type: Type.STRING,
                 description: 'The natural language empathetic response or next question for the user.',
+              },
+              suggestDoctorSpecialization: {
+                type: Type.STRING,
+                description: 'If the user\'s current symptom description clearly indicates a need to consult a specialist immediately, provide the specialization name here (e.g. "Dermatologist", "Cardiologist"). This will trigger a doctor recommendation mid-chat.',
               },
               isComplete: {
                 type: Type.BOOLEAN,
@@ -181,6 +219,21 @@ router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, 
         if (isStructuredType && response.text) {
           const parsed = JSON.parse(response.text);
           aiResponse = parsed.responseToUser;
+          
+          if (parsed.suggestDoctorSpecialization) {
+              const specRegex = new RegExp(parsed.suggestDoctorSpecialization, 'i');
+              const doctor = await Doctor.findOne({
+                isVerified: true,
+                $or: [
+                  { specialization: specRegex },
+                  { department: specRegex }
+                ]
+              }).populate('userId', 'email profile').sort({ rating: -1, experience: -1 }).lean();
+              
+              if (doctor) {
+                recommendedDoctorDoc = doctor;
+              }
+            }
 
           if (parsed.isComplete && parsed.summaryData) {
             const assessment = await SymptomAssessment.create({
@@ -214,11 +267,16 @@ router.post('/chat', authenticate, validate(aiChatSchema), async (req: Request, 
       aiResponse = getSmartMockResponse(message, type);
     }
 
-    const assistantMessage = {
+    const assistantMessage: any = {
       role: 'assistant' as const,
       content: aiResponse,
       timestamp: new Date().toISOString(),
     };
+
+    // Attach recommended doctor if available
+    if (typeof recommendedDoctorDoc !== 'undefined' && recommendedDoctorDoc) {
+      assistantMessage.recommendedDoctor = recommendedDoctorDoc;
+    }
 
     const allMessages = [...updatedMessages, assistantMessage];
     conversation.messages = allMessages as any;

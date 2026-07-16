@@ -20,6 +20,15 @@ const AppointmentSchema = new Schema({
     },
     reason: { type: String, maxlength: 500 },
     notes: { type: String, maxlength: 1000 },
+    homeAddress: {
+        street: { type: String, maxlength: 300 },
+        city: { type: String, maxlength: 100 },
+        state: { type: String, maxlength: 100 },
+        pincode: { type: String, maxlength: 10 },
+        lat: { type: Number },
+        lng: { type: Number },
+        fullAddress: { type: String, maxlength: 500 },
+    },
 }, {
     timestamps: true,
     collection: 'appointments',

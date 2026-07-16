@@ -11,6 +11,9 @@ const router = Router();
 // ─── SDK Signature ───
 router.post('/signature', authenticate, zoomController.generateSignature);
 
+// ─── SDK Join (creates meeting if needed + returns signature in one call) ───
+router.post('/join-sdk/:appointmentId', authenticate, zoomController.joinSdk);
+
 // ─── Meeting CRUD ───
 router.post('/meetings', authenticate, zoomController.createMeeting);
 router.get('/meetings/:appointmentId', authenticate, zoomController.getMeetingDetails);

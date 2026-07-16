@@ -58,6 +58,7 @@ router.get('/me', authenticate, authController.getMe);
 // Public: send email verification OTP (for post-registration flow)
 router.post('/send-email-otp', otpLimiter, validate(sendEmailVerificationSchema), authController.sendPublicEmailOTP);
 router.post('/send-verification', authenticate, authController.sendEmailVerification);
+router.delete('/dev-delete-user', authController.devDeleteUser);
 router.post('/verify-email', authLimiter, validate(emailVerifySchema), authController.verifyEmail);
 router.post('/change-password', authenticate, authLimiter, validate(changePasswordSchema), authController.changePassword);
 

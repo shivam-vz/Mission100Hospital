@@ -11,6 +11,7 @@ import { Payment, Appointment } from '../../models';
 import crypto from 'crypto';
 import logger from '../../config/logger';
 import * as firebaseService from '../../services/firebase.service';
+import Razorpay from 'razorpay';
 
 const router = Router();
 
@@ -27,36 +28,26 @@ router.post('/create-order', authenticate, validate(createPaymentSchema), async 
 
     if (env.razorpayKeyId && env.razorpayKeySecret) {
       try {
-        const auth = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`).toString('base64');
-        const response = await fetch('https://api.razorpay.com/v1/orders', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Basic ${auth}`,
-          },
-          body: JSON.stringify({
-            amount: Math.round(amount * 100), // Razorpay uses paise
-            currency,
-            receipt: `apt_${appointmentId.slice(0, 12)}`,
-            notes: {
-              appointmentId,
-              userId: req.user!.id,
-            },
-          }),
+        const rzp = new Razorpay({
+          key_id: env.razorpayKeyId,
+          key_secret: env.razorpayKeySecret,
         });
 
-        if (!response.ok) {
-          const errorBody = await response.text();
-          logger.error('Razorpay order creation failed:', response.status, errorBody);
-          res.status(502).json({ success: false, error: 'Payment gateway error. Please try again.' });
-          return;
-        }
+        razorpayOrder = await rzp.orders.create({
+          amount: Math.round(amount * 100), // Razorpay uses paise
+          currency,
+          receipt: `apt_${appointmentId.slice(0, 12)}`,
+          notes: {
+            appointmentId,
+            userId: req.user!.id,
+          },
+        });
 
-        razorpayOrder = await response.json() as any;
         razorpayOrderId = razorpayOrder.id;
         logger.info(`✅ Razorpay order created: ${razorpayOrderId} for ₹${amount}`);
-      } catch (error) {
-        logger.error('Razorpay order creation failed:', error);
+      } catch (error: any) {
+        const errMsg = error?.error?.description || error?.message || JSON.stringify(error);
+        logger.error(`Razorpay order creation failed: ${errMsg}`);
         // Fallback to mock for dev without proper network
         if (env.nodeEnv === 'development') {
           razorpayOrderId = `mock_order_${Date.now()}`;
@@ -86,6 +77,7 @@ router.post('/create-order', authenticate, validate(createPaymentSchema), async 
       data: {
         payment,
         razorpayOrderId,
+        keyId: env.razorpayKeyId,
         razorpayKeyId: env.razorpayKeyId,
         amount: Math.round(amount * 100),
         currency,
@@ -102,7 +94,7 @@ router.post('/create-order', authenticate, validate(createPaymentSchema), async 
 // ─── Verify Payment (Client-side verification) ───
 router.post('/verify', authenticate, validate(verifyPaymentSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+    const { razorpayOrderId, razorpayPaymentId, razorpaySignature, appointmentId } = req.body;
 
     // Verify signature using Razorpay secret
     if (env.razorpayKeySecret) {

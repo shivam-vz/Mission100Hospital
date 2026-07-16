@@ -40,9 +40,6 @@ coverage/
 apps/api/prisma/migrations/
 
 # Mobile
-apps/mobile/.expo/
-apps/mobile/ios/
-apps/mobile/android/
 *.jks
 *.p8
 *.p12
