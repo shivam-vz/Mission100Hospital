@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+// Removed dart:html import to fix Android build
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/router.dart';
 
@@ -49,9 +48,7 @@ class _Mission100AppState extends ConsumerState<Mission100App> {
   Future<void> _requestPermissions() async {
     // Request location permission as soon as the app opens
     try {
-      if (kIsWeb) {
-        html.window.navigator.geolocation.getCurrentPosition();
-      } else {
+      if (!kIsWeb) {
         await Permission.locationWhenInUse.request();
       }
     } catch (e) {

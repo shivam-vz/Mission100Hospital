@@ -1,4 +1,9 @@
-// Stub class to prevent compilation errors on non-web platforms
+// Stub classes to prevent compilation errors on non-web platforms
+
+class JsObject {
+  JsObject();
+  static dynamic jsify(dynamic object) => null;
+}
 
 class JsContext {
   dynamic callMethod(String method, [List? args]) => null;

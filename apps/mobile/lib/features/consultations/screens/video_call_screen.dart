@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:ui_web' as ui_web;
 import '../../../core/network/api_client.dart';
+import 'video_call_stub.dart'
+    if (dart.library.html) 'video_call_web.dart' as web;
 
 class VideoCallScreen extends StatefulWidget {
   final String appointmentId;
@@ -73,7 +71,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       }
 
       // Build iframe URL with all params
-      final baseUrl = html.window.location.origin;
+      final baseUrl = web.getWindowOrigin();
       final params = Uri(queryParameters: {
         'mn': widget.meetingNumber,
         'pwd': widget.meetingPassword,
@@ -85,17 +83,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       });
       _zoomUrl = '$baseUrl/zoom_meeting.html${params.toString()}';
 
-      _registerIframe();
+      web.registerIframeViewFactory(_iframeId, _zoomUrl);
 
       // Listen for messages from Zoom iframe
-      html.window.onMessage.listen((event) {
-        final data = event.data;
-        if (data is Map) {
-          final type = data['type'];
-          if (type == 'zoom-ended' || type == 'zoom-error') {
-            if (mounted) context.pop();
-          }
-        }
+      web.listenForZoomMessages(() {
+        if (mounted) context.pop();
       });
 
       setState(() => _isLoading = false);
@@ -103,26 +95,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       debugPrint('Zoom init error: $e');
       setState(() {
         _isLoading = false;
-        _zoomUrl = '${html.window.location.origin}/zoom_meeting.html';
-        _registerIframe();
+        _zoomUrl = '${web.getWindowOrigin()}/zoom_meeting.html';
+        web.registerIframeViewFactory(_iframeId, _zoomUrl);
       });
     }
-  }
-
-  void _registerIframe() {
-    ui_web.platformViewRegistry.registerViewFactory(
-      _iframeId,
-      (int viewId) {
-        final iframe = html.IFrameElement()
-          ..src = _zoomUrl
-          ..style.border = 'none'
-          ..style.width = '100%'
-          ..style.height = '100%'
-          ..allow = 'camera; microphone; fullscreen; display-capture; autoplay'
-          ..allowFullscreen = true;
-        return iframe;
-      },
-    );
   }
 
   void _confirmLeave() {
