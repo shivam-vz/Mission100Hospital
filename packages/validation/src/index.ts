@@ -4,6 +4,12 @@
 
 import { z } from 'zod';
 
+const phoneRegex = /^\+?[1-9]\d{9,14}$/;
+
+// Helper to strip all whitespace from a phone number string
+const sanitizePhone = (val: unknown) =>
+  typeof val === 'string' ? val.replace(/\s+/g, '') : val;
+
 // ─── Auth Schemas ───
 export const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -17,7 +23,10 @@ export const registerSchema = z.object({
     .min(8, 'Password must be at least 8 characters'),
   firstName: z.string().min(2, 'First name required').max(50),
   lastName: z.string().min(2, 'Last name required').max(50),
-  phone: z.union([z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Invalid phone number'), z.literal('')]).optional(),
+  phone: z.preprocess(
+    sanitizePhone,
+    z.union([z.string().regex(phoneRegex, 'Invalid phone number'), z.literal('')]).optional()
+  ),
   role: z.enum(['PATIENT', 'DOCTOR']).default('PATIENT'),
 });
 
@@ -52,11 +61,17 @@ export const emailVerifySchema = z.object({
 });
 
 export const otpRequestSchema = z.object({
-  phone: z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Invalid phone number'),
+  phone: z.preprocess(
+    sanitizePhone,
+    z.string().regex(phoneRegex, 'Invalid phone number')
+  ),
 });
 
 export const otpVerifySchema = z.object({
-  phone: z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Invalid phone number'),
+  phone: z.preprocess(
+    sanitizePhone,
+    z.string().regex(phoneRegex, 'Invalid phone number')
+  ),
   otp: z.string().length(6, 'OTP must be 6 digits'),
 });
 
@@ -98,7 +113,10 @@ export const updateProfileSchema = z.object({
   state: z.string().max(50).optional(),
   pincode: z.string().regex(/^\d{6}$/, 'Invalid pincode').optional(),
   emergencyContact: z.string().max(100).optional(),
-  emergencyPhone: z.string().regex(/^\+?[1-9]\d{9,14}$/).optional(),
+  emergencyPhone: z.preprocess(
+    sanitizePhone,
+    z.string().regex(phoneRegex, 'Invalid phone number').optional()
+  ),
 });
 
 export const medicalHistorySchema = z.object({

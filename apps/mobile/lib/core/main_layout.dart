@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../features/sos/widgets/sos_bottom_sheet.dart';
 import '../features/sos/widgets/animated_sos_button.dart';
+import 'app_config.dart';
 
 class MainLayout extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -94,7 +95,7 @@ class MainLayout extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildNavItem(2, Icons.auto_awesome_outlined, Icons.auto_awesome, 'AI Assistant'),
+                    _buildNavItem(2, Icons.auto_awesome_outlined, Icons.auto_awesome, AppConfig.isPlayStoreMode ? 'Health Tips' : 'AI Assistant'),
                     _buildNavItem(3, Icons.health_and_safety_outlined, Icons.health_and_safety, 'Wellness'),
                   ],
                 ),

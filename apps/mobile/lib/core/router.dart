@@ -20,6 +20,7 @@ import '../features/consultations/screens/ai_chat_screen.dart';
 import '../features/landing/screens/landing_screen.dart';
 import '../features/feed/screens/health_feed_screen.dart';
 import 'main_layout.dart';
+import 'app_config.dart';
 
 // Public routes that don't require authentication
 const _publicRoutes = ['/', '/login', '/signup', '/otp'];
@@ -104,7 +105,35 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/wellness',
-      builder: (context, state) => const WellnessDashboardScreen(),
+      builder: (context, state) => AppConfig.isPlayStoreMode
+          ? Scaffold(
+              backgroundColor: const Color(0xFFF8FAFC),
+              appBar: AppBar(
+                backgroundColor: Colors.white,
+                elevation: 0,
+                title: const Text('Wellness', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              ),
+              body: const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('🧘', style: TextStyle(fontSize: 48)),
+                      SizedBox(height: 16),
+                      Text('Wellness Dashboard', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 8),
+                      Text(
+                        'Advanced wellness tracking is coming soon! Stay tuned for fitness, nutrition, and mindfulness features.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Color(0xFF6B7280), height: 1.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : const WellnessDashboardScreen(),
     ),
     GoRoute(
       path: '/support',

@@ -40,7 +40,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         'firstName': _firstNameController.text,
         'lastName': _lastNameController.text,
         'email': _emailController.text,
-        'phone': _phoneController.text.startsWith('+91') ? _phoneController.text.trim() : '+91 ${_phoneController.text.trim()}',
+        'phone': _phoneController.text.replaceAll(' ', '').startsWith('+91')
+            ? _phoneController.text.replaceAll(' ', '')
+            : '+91${_phoneController.text.replaceAll(' ', '')}',
         'password': _passwordController.text,
         'role': 'PATIENT',
       });

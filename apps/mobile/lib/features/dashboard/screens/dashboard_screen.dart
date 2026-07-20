@@ -6,6 +6,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../core/network/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../../core/app_config.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -725,7 +726,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     _buildActionItem(context, 'My Appointments', Icons.calendar_month, const Color(0xFFEEF2FF), const Color(0xFF4F46E5), () => context.go('/appointments')),
                     _buildActionItem(context, 'Consult Online', Icons.video_camera_front, const Color(0xFFFEF2F2), const Color(0xFFEF4444), () => context.push('/doctors')),
                     _buildActionItem(context, 'Wellness', Icons.article_rounded, const Color(0xFFF0FDF4), const Color(0xFF22C55E), () => context.go('/health_feed')),
-                    _buildActionItem(context, 'Ask Medical AI', Icons.smart_toy_rounded, const Color(0xFFFDF4FF), const Color(0xFFD946EF), () => context.go('/ai_assistant')),
+                    AppConfig.isPlayStoreMode
+                        ? _buildActionItem(context, 'Health Tips', Icons.tips_and_updates_rounded, const Color(0xFFFDF4FF), const Color(0xFFD946EF), () => context.go('/health_feed'))
+                        : _buildActionItem(context, 'Ask Medical AI', Icons.smart_toy_rounded, const Color(0xFFFDF4FF), const Color(0xFFD946EF), () => context.go('/ai_assistant')),
                   ],
                 ),
               ),
