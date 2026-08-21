@@ -22,7 +22,6 @@ services:
   - type: web
     name: mission100-admin
     runtime: static
-    plan: free
     buildCommand: pnpm install && pnpm --filter @mission100/admin build
     staticPublishPath: ./apps/admin/dist
     routes:
