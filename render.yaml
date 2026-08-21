@@ -1,10 +1,10 @@
 services:
   # ──────────────────────────────────────────────────────────
-  # Backend API (Node.js Web Service)
+  # 1. Backend API (Node.js Web Service)
   # ──────────────────────────────────────────────────────────
   - type: web
     name: mission100-api
-    env: node
+    runtime: node
     plan: free
     buildCommand: pnpm install && pnpm --filter @mission100/api build
     startCommand: pnpm --filter @mission100/api start
@@ -16,11 +16,12 @@ services:
       - key: MONGODB_URI
         sync: false
 
-staticSites:
   # ──────────────────────────────────────────────────────────
-  # Frontend Admin Panel (Static Site)
+  # 2. Frontend Admin Panel (Static Site)
   # ──────────────────────────────────────────────────────────
-  - name: mission100-admin
+  - type: web
+    name: mission100-admin
+    runtime: static
     plan: free
     buildCommand: pnpm install && pnpm --filter @mission100/admin build
     staticPublishPath: ./apps/admin/dist
