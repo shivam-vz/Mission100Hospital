@@ -22,7 +22,7 @@ services:
   # ──────────────────────────────────────────────────────────
   # 2. Frontend Admin Panel (Static Site)
   # ──────────────────────────────────────────────────────────
-  - type: static
+  - type: static_site
     name: mission100-admin
     plan: free
     # Runs install at root, then builds the Admin React app
