@@ -2,7 +2,16 @@
 // Mission100 — API Client
 // ═══════════════════════════════════════════════════
 
-const API_BASE = '/api';
+const getApiBase = () => {
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname.includes('onrender.com')) {
+      return 'https://mission100-api.onrender.com/api';
+    }
+  }
+  return (import.meta as any).env?.VITE_API_URL || '/api';
+};
+
+const API_BASE = getApiBase();
 
 interface ApiOptions {
   method?: string;

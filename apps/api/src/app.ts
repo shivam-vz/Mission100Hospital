@@ -49,6 +49,8 @@ app.use(cors({
       env.webUrl,
       env.doctorUrl,
       env.adminUrl,
+      // Render domains
+      /^https:\/\/.*\.onrender\.com$/,
       // Flutter web on localhost (any port)
       /^http:\/\/localhost:\d+$/,
       /^http:\/\/127\.0\.0\.1:\d+$/,
