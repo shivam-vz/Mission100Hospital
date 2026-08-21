@@ -6,7 +6,7 @@ services:
     name: mission100-api
     runtime: node
     plan: free
-    buildCommand: pnpm install && pnpm --filter @mission100/api build
+    buildCommand: pnpm install --prod=false && pnpm --filter @mission100/api build
     startCommand: pnpm --filter @mission100/api start
     envVars:
       - key: NODE_ENV
@@ -22,12 +22,9 @@ services:
   - type: web
     name: mission100-admin
     runtime: static
-    buildCommand: pnpm install && pnpm --filter @mission100/admin build
+    buildCommand: pnpm install --prod=false && pnpm --filter @mission100/admin build
     staticPublishPath: ./apps/admin/dist
     routes:
-      - type: rewrite
-        source: /api/*
-        destination: https://mission100-api.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
