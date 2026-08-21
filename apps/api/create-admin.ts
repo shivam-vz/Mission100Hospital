@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-const MONGO_URI = 'mongodb://localhost:27017/mission100';
+import dotenv from 'dotenv';
+dotenv.config();
+
+const MONGO_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/mission100';
 
 const UserSchema = new mongoose.Schema({}, { strict: false, collection: 'users' });
 const User = mongoose.models.User || mongoose.model('User', UserSchema);

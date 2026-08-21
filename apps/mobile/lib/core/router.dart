@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/signup_screen.dart';
 import '../features/auth/screens/otp_screen.dart';
+import '../features/auth/screens/phone_login_screen.dart';
+import '../features/auth/screens/phone_otp_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/dashboard/screens/profile_screen.dart';
 import '../features/dashboard/screens/support_screen.dart';
@@ -19,17 +21,21 @@ import '../features/consultations/screens/video_call_screen.dart';
 import '../features/consultations/screens/ai_chat_screen.dart';
 import '../features/landing/screens/landing_screen.dart';
 import '../features/feed/screens/health_feed_screen.dart';
+import '../features/pharmacy/screens/medicine_screen.dart';
+import '../features/blood_bank/screens/blood_bank_screen.dart';
 import 'main_layout.dart';
 import 'app_config.dart';
 
 // Public routes that don't require authentication
-const _publicRoutes = ['/', '/login', '/signup', '/otp'];
+const _publicRoutes = ['/', '/login', '/signup', '/otp', '/phone-login', '/phone-otp'];
+
+SharedPreferences? _cachedPrefs;
 
 final router = GoRouter(
   initialLocation: '/',
   redirect: (context, state) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('accessToken');
+    _cachedPrefs ??= await SharedPreferences.getInstance();
+    final token = _cachedPrefs?.getString('accessToken');
     final isLoggedIn = token != null && token.isNotEmpty && token != 'mock-jwt-token';
     final isPublicRoute = _publicRoutes.contains(state.matchedLocation);
 
@@ -63,6 +69,18 @@ final router = GoRouter(
       builder: (context, state) {
         final phone = state.extra as String? ?? '';
         return OtpVerificationScreen(phone: phone);
+      },
+    ),
+    GoRoute(
+      path: '/phone-login',
+      builder: (context, state) => const PhoneLoginScreen(),
+    ),
+    GoRoute(
+      path: '/phone-otp',
+      builder: (context, state) {
+        final verificationId = state.uri.queryParameters['verificationId'] ?? '';
+        final phone = state.uri.queryParameters['phone'] ?? '';
+        return PhoneOtpScreen(verificationId: verificationId, phone: phone);
       },
     ),
     GoRoute(
@@ -105,35 +123,15 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/wellness',
-      builder: (context, state) => AppConfig.isPlayStoreMode
-          ? Scaffold(
-              backgroundColor: const Color(0xFFF8FAFC),
-              appBar: AppBar(
-                backgroundColor: Colors.white,
-                elevation: 0,
-                title: const Text('Wellness', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-              ),
-              body: const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('🧘', style: TextStyle(fontSize: 48)),
-                      SizedBox(height: 16),
-                      Text('Wellness Dashboard', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 8),
-                      Text(
-                        'Advanced wellness tracking is coming soon! Stay tuned for fitness, nutrition, and mindfulness features.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Color(0xFF6B7280), height: 1.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          : const WellnessDashboardScreen(),
+      builder: (context, state) => const WellnessDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/medicine',
+      builder: (context, state) => const MedicineScreen(),
+    ),
+    GoRoute(
+      path: '/blood_bank',
+      builder: (context, state) => const BloodBankScreen(),
     ),
     GoRoute(
       path: '/support',

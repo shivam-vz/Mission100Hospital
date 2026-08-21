@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "957311456652",
+    "project_id": "mission100hospital-ef9c3",
+    "storage_bucket": "mission100hospital-ef9c3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:957311456652:android:63baeff3a1ced3ac2872a9",
+        "android_client_info": {
+          "package_name": "com.mission100.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "957311456652-66qg9gc4qslcsusfv54p5j70p957f1j2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mission100.mobile",
+            "certificate_hash": "f015c9639d7576ad2a7edeaf79f795d98a347dd6"
+          }
+        },
+        {
+          "client_id": "957311456652-k3bdat1ok8ip8e6ni8n4oms6plq0lag3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mission100.mobile",
+            "certificate_hash": "2725b989502f82e00a4bd9959c35439a67096727"
+          }
+        },
+        {
+          "client_id": "957311456652-ml1kb1v2p0k62jjr6ci6lh6ek6lmkgtc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mission100.mobile",
+            "certificate_hash": "ad3c07db18ebb1d7c4f8f114a794d590fac7395d"
+          }
+        },
+        {
+          "client_id": "957311456652-je3042iu1bjbove3m8ee7j86lh8tnkj7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3s80T1wFXAgG3tCwdZGajEcFqfWeyoj0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "957311456652-je3042iu1bjbove3m8ee7j86lh8tnkj7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

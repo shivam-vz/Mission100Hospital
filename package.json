@@ -13,6 +13,8 @@
     "db:push": "pnpm --filter @mission100/api prisma db push",
     "db:seed": "pnpm --filter @mission100/api prisma db seed",
     "db:studio": "pnpm --filter @mission100/api prisma studio",
+    "build:api": "pnpm --filter @mission100/api build",
+    "start:api": "pnpm --filter @mission100/api start",
     "clean": "turbo clean && rm -rf node_modules"
   },
   "engines": {

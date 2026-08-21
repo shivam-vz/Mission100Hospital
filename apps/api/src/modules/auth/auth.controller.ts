@@ -73,6 +73,19 @@ export async function googleLogin(req: Request, res: Response, next: NextFunctio
   } catch (error) { next(error); }
 }
 
+// ─── Firebase Phone Login ───
+export async function firebasePhoneLogin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { token } = req.body;
+    if (!token) {
+      res.status(400).json({ success: false, error: 'Firebase token is required.' });
+      return;
+    }
+    const result = await authService.firebasePhoneLogin({ token });
+    res.json({ success: true, data: { user: result.user, accessToken: result.accessToken, refreshToken: result.refreshToken } });
+  } catch (error) { next(error); }
+}
+
 // ─── Apple Login ───
 export async function appleLogin(req: Request, res: Response, next: NextFunction) {
   try {

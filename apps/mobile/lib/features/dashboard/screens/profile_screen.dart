@@ -23,6 +23,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _selectedGender;
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _stateController = TextEditingController();
+  final _pincodeController = TextEditingController();
+  final _emergencyContactController = TextEditingController();
+  final _emergencyPhoneController = TextEditingController();
 
   @override
   void initState() {
@@ -52,6 +58,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           }
           _heightController.text = profile['height']?.toString() ?? '';
           _weightController.text = profile['weight']?.toString() ?? '';
+          _addressController.text = profile['address'] ?? '';
+          _cityController.text = profile['city'] ?? '';
+          _stateController.text = profile['state'] ?? '';
+          _pincodeController.text = profile['pincode'] ?? '';
+          _emergencyContactController.text = profile['emergencyContact'] ?? '';
+          _emergencyPhoneController.text = profile['emergencyPhone'] ?? '';
           _isLoading = false;
         });
 
@@ -89,6 +101,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (_selectedBloodGroup != null) 'bloodGroup': _selectedBloodGroup,
         if (_heightController.text.isNotEmpty) 'height': num.tryParse(_heightController.text),
         if (_weightController.text.isNotEmpty) 'weight': num.tryParse(_weightController.text),
+        if (_addressController.text.isNotEmpty) 'address': _addressController.text,
+        if (_cityController.text.isNotEmpty) 'city': _cityController.text,
+        if (_stateController.text.isNotEmpty) 'state': _stateController.text,
+        if (_pincodeController.text.isNotEmpty) 'pincode': _pincodeController.text,
+        if (_emergencyContactController.text.isNotEmpty) 'emergencyContact': _emergencyContactController.text,
+        if (_emergencyPhoneController.text.isNotEmpty) 'emergencyPhone': _emergencyPhoneController.text,
       };
 
       await api.put('/users/profile', data: payload);
@@ -328,6 +346,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             _buildTextField(_heightController, 'Height (cm)', Icons.height),
+            const SizedBox(height: 16),
+            _buildTextField(_weightController, 'Weight (kg)', Icons.monitor_weight_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_addressController, 'Address', Icons.home_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_cityController, 'City', Icons.location_city_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_stateController, 'State', Icons.map_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_pincodeController, 'Pincode', Icons.pin_drop_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_emergencyContactController, 'Emergency Contact Name', Icons.contact_emergency_outlined),
+            const SizedBox(height: 16),
+            _buildTextField(_emergencyPhoneController, 'Emergency Phone', Icons.phone_android_outlined),
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,

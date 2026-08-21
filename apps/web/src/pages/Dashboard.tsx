@@ -82,6 +82,7 @@ export default function Dashboard() {
   }, []);
 
   const heroSlides = [
+    { image: '/heart_checkup_banner.png', title: '', subtitle: '', isCustomImage: true },
     { image: '/hero-slide-1.png?v=2', title: 'WORLD-CLASS FACILITIES', subtitle: 'Experience the pinnacle of modern healthcare.' },
     { image: '/hero-slide-2.png?v=2', title: 'ADVANCED TECHNOLOGY', subtitle: 'State-of-the-art diagnostics and treatment.' },
     { image: '/hero-slide-3.png?v=2', title: 'TOP SPECIALISTS', subtitle: 'Consult with globally recognized medical experts.' }
@@ -242,24 +243,32 @@ export default function Dashboard() {
               style={{
                 position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
                 opacity: currentSlide === index ? 1 : 0,
-                transition: 'opacity 0.8s ease-in-out'
+                transition: 'opacity 0.8s ease-in-out',
+                cursor: slide.isCustomImage ? 'pointer' : 'default'
+              }}
+              onClick={() => {
+                if (slide.isCustomImage) {
+                  alert('🚨 Complete Heart Checkup at Home\n\nCall for Appointment: +91 9220620209\nwww.mission100hospital.com');
+                }
               }}
             >
-              <img src={slide.image} alt="Hero Slide" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              {/* Gradient Overlay */}
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                background: 'linear-gradient(to right, rgba(15,23,42,0.85) 0%, rgba(15,23,42,0.4) 70%, transparent 100%)'
-              }}></div>
-              {/* Slide Content */}
-              <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '75%' }}>
-                <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#FFFFFF', margin: '0 0 8px', lineHeight: 1.2 }}>
-                  {slide.title}
-                </h2>
-                <p style={{ fontSize: '0.8rem', color: '#E2E8F0', margin: 0, lineHeight: 1.4, fontWeight: 500 }}>
-                  {slide.subtitle}
-                </p>
-              </div>
+              <img src={slide.image} alt="Hero Slide" style={{ width: '100%', height: '100%', objectFit: 'fill' }} />
+              {!slide.isCustomImage && (
+                <>
+                  <div style={{
+                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'linear-gradient(to right, rgba(15,23,42,0.85) 0%, rgba(15,23,42,0.4) 70%, transparent 100%)'
+                  }}></div>
+                  <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '75%' }}>
+                    <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#FFFFFF', margin: '0 0 8px', lineHeight: 1.2 }}>
+                      {slide.title}
+                    </h2>
+                    <p style={{ fontSize: '0.8rem', color: '#E2E8F0', margin: 0, lineHeight: 1.4, fontWeight: 500 }}>
+                      {slide.subtitle}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -299,7 +308,9 @@ export default function Dashboard() {
           { label: 'Find\nDoctors', icon: <><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3A2 2 0 0 1 12 4v5a5 5 0 0 1-10 0V4a2 2 0 0 1 2.8-1.7z" /><path d="M8 15v5h8v-5" /><circle cx="16" cy="15" r="3" /></>, color: '#059669', bg: '#D1FAE5', path: '/doctors' },
           { label: 'View\nPrescriptions', icon: <><path d="M10.5 20.5l-6-6a4.5 4.5 0 0 1 6.5-6.5l6 6a4.5 4.5 0 0 1-6.5 6.5z" /><line x1="15.4" y1="8.6" x2="8.6" y2="15.4" /></>, color: '#059669', bg: '#D1FAE5', path: '/prescriptions' },
           { label: 'Health\nReports', icon: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></>, color: '#059669', bg: '#D1FAE5', path: '/records' },
-          { label: 'Ask\nMedical AI', icon: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M12 17h.01"></path></>, color: '#059669', bg: '#D1FAE5', path: '/ai-assistant' }
+          { label: 'Ask\nMedical AI', icon: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M12 17h.01"></path></>, color: '#059669', bg: '#D1FAE5', path: '/ai-assistant' },
+          { label: 'Buy\nMedicine', icon: <><path d="M10 20v-6h4v6" /><path d="M14 14V8h-4v6" /><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 10h10" /><path d="M12 7v6" /></>, color: '#059669', bg: '#D1FAE5', path: '#' },
+          { label: 'Blood\nBank', icon: <><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" /></>, color: '#059669', bg: '#D1FAE5', path: '#' }
         ].map((item, idx) => (
           <Link key={idx} to={item.path} style={{
             background: '#FFFFFF',

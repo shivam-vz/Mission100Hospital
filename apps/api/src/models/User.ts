@@ -73,6 +73,9 @@ const UserSchema = new Schema({
     medicalHistory: [MedicalHistoryItemSchema],
     allergies: [AllergyItemSchema],
     medications: [MedicationItemSchema],
+
+    // References
+    assignedPlans: [{ type: Schema.Types.ObjectId, ref: 'HealthPlan' }],
 }, {
     timestamps: true,
     collection: 'users',
@@ -80,6 +83,7 @@ const UserSchema = new Schema({
 
 // ─── Indexes ───
 UserSchema.index({ email: 1 }, { unique: true });
+UserSchema.index({ email: 1, isActive: 1 });
 UserSchema.index({ phone: 1 }, { sparse: true, unique: true });
 UserSchema.index({ role: 1 });
 UserSchema.index({ googleId: 1 }, { sparse: true, unique: true });

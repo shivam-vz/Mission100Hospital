@@ -55,6 +55,8 @@ function AdminLayout() {
     { path: '/content', icon: '📚', label: 'Content' },
     { path: '/ai-logs', icon: '🤖', label: 'AI Logs' },
     { path: '/audit', icon: '🔍', label: 'Audit Logs' },
+    { path: '/plans', icon: '📝', label: 'Health Plans' },
+    { path: '/checkups', icon: '🩺', label: 'Checkups' },
   ];
   return (
     <div className="app-layout">
@@ -207,6 +209,7 @@ function UsersPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedUser, setSelectedUser] = useState<any>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -226,6 +229,11 @@ function UsersPage() {
   }, [roleFilter, search, page]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
+
+  const [plans, setPlans] = useState<any[]>([]);
+  useEffect(() => {
+    api.getPlans().then(res => setPlans(res.data || []));
+  }, []);
 
   const toggleStatus = async (userId: string, currentStatus: boolean) => {
     try {
@@ -268,8 +276,23 @@ function UsersPage() {
                 <td><span className={`badge ${u.isActive ? 'badge-green' : 'badge-red'}`}>{u.isActive ? 'Active' : 'Inactive'}</span></td>
                 <td>{u.createdAt ? formatDate(u.createdAt) : '—'}</td>
                 <td>
-                  <button className="btn btn-ghost btn-sm" onClick={() => toggleStatus(u._id, u.isActive)}>
+                  <button className="btn btn-outline btn-sm" onClick={() => setSelectedUser(u)}>
+                    View Details
+                  </button>
+                  <button className="btn btn-ghost btn-sm" style={{ marginLeft: 8 }} onClick={() => toggleStatus(u._id, u.isActive)}>
                     {u.isActive ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button className="btn btn-primary btn-sm" style={{ marginLeft: 8 }} onClick={async () => {
+                    const freePlan = plans.find(p => p.name.toLowerCase().includes('free'));
+                    if (!freePlan) return alert('No Free Health Checkup Plan found. Please create one in Health Plans first.');
+                    try {
+                      await api.assignPlan(u._id, freePlan._id);
+                      alert('Plan assigned successfully!');
+                    } catch (err: any) {
+                      alert(err.message || 'Failed to assign plan');
+                    }
+                  }}>
+                    Free Checkup
                   </button>
                 </td>
               </tr>
@@ -282,6 +305,81 @@ function UsersPage() {
           <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>← Prev</button>
           <span style={{ padding: 'var(--space-2)', fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>Page {page} of {pagination.totalPages}</span>
           <button className="btn btn-ghost btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(p => p + 1)}>Next →</button>
+        </div>
+      )}
+      {/* User Details Modal */}
+      {selectedUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
+          <div className="card animate-scale-in" style={{ width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+              <div>
+                <h2 style={{ fontWeight: 800, fontSize: '1.5rem', marginBottom: '0.25rem' }}>
+                  {selectedUser.profile ? `${selectedUser.profile.firstName || ''} ${selectedUser.profile.lastName || ''}`.trim() : 'User Details'}
+                </h2>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
+                  <span className={`badge ${roleBadgeMap[selectedUser.role] || 'badge-gray'}`}>{selectedUser.role}</span>
+                  <span className={`badge ${selectedUser.isActive ? 'badge-green' : 'badge-red'}`}>{selectedUser.isActive ? 'Active' : 'Inactive'}</span>
+                  {selectedUser.isVerified && <span className="badge badge-teal">Verified</span>}
+                </div>
+              </div>
+              <button onClick={() => setSelectedUser(null)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>✕</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
+              <div>
+                <h4 style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--text-tertiary)', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Contact Information</h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.95rem' }}>
+                  <div><strong>Email:</strong> {selectedUser.email}</div>
+                  <div><strong>Phone:</strong> {selectedUser.phone || 'Not provided'}</div>
+                </div>
+              </div>
+              <div>
+                <h4 style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--text-tertiary)', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Account Details</h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.95rem' }}>
+                  <div><strong>Joined:</strong> {selectedUser.createdAt ? formatDate(selectedUser.createdAt) : 'Unknown'}</div>
+                  <div><strong>Last Login:</strong> {selectedUser.lastLoginAt ? formatDate(selectedUser.lastLoginAt) : 'Never'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: 'var(--bg-secondary)', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
+              <h4 style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--text-tertiary)', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>Address</h4>
+              <div style={{ fontSize: '0.95rem', lineHeight: '1.5' }}>
+                {selectedUser.profile?.address ? (
+                  <>
+                    {selectedUser.profile.address}<br />
+                    {selectedUser.profile.city ? `${selectedUser.profile.city}, ` : ''}
+                    {selectedUser.profile.state || ''} {selectedUser.profile.pincode || ''}
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--text-tertiary)' }}>No address provided</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+              <div>
+                <h4 style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--text-tertiary)', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Personal Profile</h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.95rem' }}>
+                  <div><strong>DOB:</strong> {selectedUser.profile?.dateOfBirth ? formatDate(selectedUser.profile.dateOfBirth) : 'N/A'}</div>
+                  <div><strong>Gender:</strong> {selectedUser.profile?.gender || 'N/A'}</div>
+                  <div><strong>Blood Group:</strong> {selectedUser.profile?.bloodGroup?.replace('_', ' ') || 'N/A'}</div>
+                  <div><strong>Height/Weight:</strong> {selectedUser.profile?.height ? `${selectedUser.profile.height}cm` : '--'} / {selectedUser.profile?.weight ? `${selectedUser.profile.weight}kg` : '--'}</div>
+                </div>
+              </div>
+              <div>
+                <h4 style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--text-tertiary)', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Emergency Contact</h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.95rem' }}>
+                  <div><strong>Name:</strong> {selectedUser.profile?.emergencyContact || 'N/A'}</div>
+                  <div><strong>Phone:</strong> {selectedUser.profile?.emergencyPhone || 'N/A'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
+              <button className="btn btn-secondary" onClick={() => setSelectedUser(null)}>Close</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -373,6 +471,94 @@ function DoctorsPage() {
           <button className="btn btn-ghost btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(p => p + 1)}>Next →</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────
+// Health Checkups Bookings
+// ──────────────────────────────────────────────────────
+function HealthCheckupsPage() {
+  const [checkups, setCheckups] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchCheckups = useCallback(async () => {
+    try {
+      const res = await api.getHealthCheckups();
+      setCheckups(res.data || []);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load checkups');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchCheckups(); }, [fetchCheckups]);
+
+  const handleUpdateStatus = async (id: string, status: string) => {
+    if (!window.confirm(`Mark this checkup as ${status}?`)) return;
+    try {
+      await api.updateHealthCheckupStatus(id, status);
+      fetchCheckups();
+    } catch (err: any) {
+      alert(err.message || 'Failed to update status');
+    }
+  };
+
+  if (loading && checkups.length === 0) return <div className="loading-page"><div className="spinner" /><p>Loading checkups...</p></div>;
+  if (error) return <div style={{ padding: 'var(--space-8)', color: 'var(--color-danger)', textAlign: 'center' }}>⚠️ {error}</div>;
+
+  return (
+    <div className="animate-slide-up">
+      <div className="table-header">
+        <div><h1 className="page-title">Health Checkup Bookings</h1></div>
+      </div>
+      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Patient Info</th>
+              <th>Focus Area</th>
+              <th>Preferred Date</th>
+              <th>Status</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {checkups.length === 0 ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--text-tertiary)' }}>No checkup bookings found</td></tr>
+            ) : checkups.map(c => (
+              <tr key={c._id}>
+                <td>{formatDate(c.createdAt)}</td>
+                <td>
+                  <div style={{ fontWeight: 600 }}>{c.user?.name || 'Unknown User'}</div>
+                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-secondary)' }}>{c.user?.email}</div>
+                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-secondary)' }}>{c.user?.phone}</div>
+                </td>
+                <td><span className="badge badge-purple">{c.focusArea}</span></td>
+                <td><div style={{ fontWeight: 500 }}>{c.preferredDate}</div></td>
+                <td>
+                  <span className={`badge ${c.status === 'PENDING' ? 'badge-yellow' : c.status === 'REVIEWED' ? 'badge-teal' : 'badge-red'}`}>
+                    {c.status}
+                  </span>
+                </td>
+                <td style={{ textAlign: 'right' }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+                    {c.status === 'PENDING' && (
+                      <button className="btn btn-outline btn-sm" onClick={() => handleUpdateStatus(c._id, 'REVIEWED')}>Mark Reviewed</button>
+                    )}
+                    {c.status !== 'CANCELLED' && (
+                      <button className="btn btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }} onClick={() => handleUpdateStatus(c._id, 'CANCELLED')}>Cancel</button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -1051,9 +1237,85 @@ function AdminLogin() {
           <div className="form-group"><label className="form-label">Password</label><input className="form-input" type="password" value={password} onChange={e => setPassword(e.target.value)} required /></div>
           <button className="btn btn-primary btn-lg" style={{ width: '100%', backgroundColor: 'var(--color-danger)' }} disabled={loading} type="submit">{loading ? 'Signing in...' : 'Sign In'}</button>
         </form>
-        <div style={{ marginTop: 'var(--space-6)', padding: 'var(--space-3) var(--space-4)', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', color: 'var(--text-tertiary)' }}>
-          <strong>Demo:</strong> admin@mission100.health / Mission100@2025
-        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────
+// Health Plans
+// ──────────────────────────────────────────────────────
+function HealthPlansPage() {
+  const [plans, setPlans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchPlans = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getPlans();
+      setPlans(res.data || []);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load plans');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchPlans(); }, [fetchPlans]);
+
+  const handleCreateFreePlan = async () => {
+    try {
+      await api.createPlan({
+        name: 'Free Health Checkup',
+        description: 'A complimentary comprehensive health checkup for new users.',
+        price: 0,
+        features: ['General Consultation', 'Vitals Check', 'Basic Blood Panel']
+      });
+      fetchPlans();
+    } catch (err: any) {
+      alert(err.message || 'Failed to create plan');
+    }
+  };
+
+  const handleDeletePlan = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this plan?')) return;
+    try {
+      await api.deletePlan(id);
+      fetchPlans();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete plan');
+    }
+  };
+
+  if (loading && plans.length === 0) return <div className="loading-page"><div className="spinner" /><p>Loading plans...</p></div>;
+
+  return (
+    <div className="animate-slide-up">
+      <div className="page-header">
+        <div><h1 className="page-title">Health Plans</h1></div>
+        <button className="btn btn-primary" onClick={handleCreateFreePlan}>Create Free Checkup Plan</button>
+      </div>
+      {error && <div style={{ background: '#fee2e2', color: '#b91c1c', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)' }}>{error}</div>}
+      <div className="table-container">
+        <table className="table">
+          <thead><tr><th>Name</th><th>Description</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {plans.length === 0 ? (
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--text-tertiary)' }}>No plans found</td></tr>
+            ) : plans.map(p => (
+              <tr key={p._id}>
+                <td style={{ fontWeight: 600 }}>{p.name}</td>
+                <td>{p.description}</td>
+                <td>₹{p.price}</td>
+                <td><span className={`badge ${p.isActive ? 'badge-green' : 'badge-gray'}`}>{p.isActive ? 'Active' : 'Inactive'}</span></td>
+                <td>
+                  <button className="btn btn-ghost btn-sm" style={{ color: 'var(--color-danger)' }} onClick={() => handleDeletePlan(p._id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -1082,6 +1344,8 @@ function AppRoutes() {
         <Route path="/content" element={<ContentPage />} />
         <Route path="/ai-logs" element={<AILogsPage />} />
         <Route path="/audit" element={<AuditPage />} />
+        <Route path="/plans" element={<HealthPlansPage />} />
+        <Route path="/checkups" element={<HealthCheckupsPage />} />
       </Route>
       <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} />} />
     </Routes>

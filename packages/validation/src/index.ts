@@ -22,7 +22,7 @@ export const registerSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters'),
   firstName: z.string().min(2, 'First name required').max(50),
-  lastName: z.string().min(2, 'Last name required').max(50),
+  lastName: z.string().min(1, 'Last name required').max(50),
   phone: z.preprocess(
     sanitizePhone,
     z.union([z.string().regex(phoneRegex, 'Invalid phone number'), z.literal('')]).optional()

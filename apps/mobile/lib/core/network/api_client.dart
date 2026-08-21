@@ -17,12 +17,13 @@ class ApiClient {
   }
 
   BaseOptions _getBaseOptions() {
-    String baseUrl = 'https://mission100-api.onrender.com/api';
+    const String liveApiUrl = 'https://ivory-mongoose-548300.hostingersite.com/api';
+    String baseUrl = liveApiUrl;
 
     return BaseOptions(
       baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 120),
-      receiveTimeout: const Duration(seconds: 120),
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
       headers: {
         'Content-Type': 'application/json',
       },

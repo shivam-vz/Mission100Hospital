@@ -1,21 +1,12 @@
-import { GoogleGenAI } from '@google/genai';
-import dotenv from 'dotenv';
-dotenv.config({ path: '../../.env' });
+import { connectDB, closeConnection } from './src/config/database';
+import { User, OTPCode } from './src/models';
 
-async function test() {
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    console.log('Using API key:', apiKey);
-    const ai = new GoogleGenAI({ apiKey });
-    
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: 'Hello, how are you?',
-    });
-    console.log('Success:', response.text);
-  } catch (error) {
-    console.error('Error:', error);
-  }
+async function run() {
+  await connectDB();
+  await User.deleteMany({ email: { $in: ['shivamkumar88722@gmail.com', 'shivamkumar836833@gmail.com'] } });
+  await OTPCode.deleteMany({});
+  console.log('Deleted test users');
+  await closeConnection();
 }
 
-test();
+run();

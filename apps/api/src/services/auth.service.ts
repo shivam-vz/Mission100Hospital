@@ -8,6 +8,12 @@ import { User, OTPCode, RefreshToken } from '../models';
 import { JwtPayload } from '../middleware/auth';
 import { generateAccessToken, generateRefreshToken } from '../middleware/auth';
 import { AppError } from '@mission100/utils';
+import { env } from '../config/index';
+import { OAuth2Client } from 'google-auth-library';
+import { sendEmail } from './email.service';
+import { verifyFirebaseAuthToken } from './firebase.service';
+
+const googleClient = new OAuth2Client(env.googleClientId);
 
 // ─── Register ───
 export async function registerUser(data: {
@@ -28,7 +34,7 @@ export async function registerUser(data: {
         throw new AppError(400, 'User with this email or phone already exists.');
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await User.create({
         email,
@@ -78,8 +84,8 @@ export async function loginUser(data: { email: string; password: string }) {
         throw new AppError(400, 'Invalid email or password.');
     }
 
-    // Update lastLoginAt
-    await User.updateOne({ _id: user._id }, { lastLoginAt: new Date() });
+    // Non-blocking background update for lastLoginAt
+    User.updateOne({ _id: user._id }, { lastLoginAt: new Date() }).catch(() => {});
 
     const tokenPayload: JwtPayload = {
         id: user._id.toString(),
@@ -87,16 +93,16 @@ export async function loginUser(data: { email: string; password: string }) {
         role: user.role as JwtPayload['role'],
     };
 
-    // Look up doctor profile if role is DOCTOR
-    let doctor: any = null;
-    if (user.role === 'DOCTOR') {
-        const { Doctor } = require('../models');
-        doctor = await Doctor.findOne({ userId: user._id }).lean();
-    }
-
     const refreshTokenStr = generateRefreshToken(tokenPayload);
-    // Persist refresh token in DB
-    await storeRefreshToken(user._id.toString(), refreshTokenStr);
+
+    // Parallelize doctor lookup (if applicable) and refresh token DB persistence
+    const doctorPromise = user.role === 'DOCTOR'
+        ? require('../models').Doctor.findOne({ userId: user._id }).lean()
+        : Promise.resolve(null);
+
+    const storeTokenPromise = storeRefreshToken(user._id.toString(), refreshTokenStr);
+
+    const [doctor] = await Promise.all([doctorPromise, storeTokenPromise]);
 
     return {
         user: { ...user, doctor },
@@ -156,8 +162,10 @@ export async function verifyOTP(phone: string, otp: string) {
     };
 
     const refreshTokenStr = generateRefreshToken(tokenPayload);
-    // Persist refresh token in DB
-    await storeRefreshToken(user._id.toString(), refreshTokenStr);
+    
+    // Background execution to speed up response
+    storeRefreshToken(user._id.toString(), refreshTokenStr).catch(() => {});
+    User.updateOne({ _id: user._id }, { lastLoginAt: new Date() }).catch(() => {});
 
     return {
         user,
@@ -195,7 +203,7 @@ export async function googleLogin(data: {
             isActive: true,
             profile: {
                 firstName: firstName || email.split('@')[0],
-                lastName: lastName || '',
+                lastName: lastName || 'User', // Fallback to 'User' to satisfy Mongoose validation
                 avatarUrl: avatarUrl || '',
             },
         })).toObject();
@@ -212,8 +220,8 @@ export async function googleLogin(data: {
         user = await User.findById(user._id).lean();
     }
 
-    // Update lastLoginAt
-    await User.updateOne({ _id: user!._id }, { lastLoginAt: new Date() });
+    // Non-blocking background update for lastLoginAt
+    User.updateOne({ _id: user!._id }, { lastLoginAt: new Date() }).catch(() => {});
 
     const tokenPayload: JwtPayload = {
         id: user!._id.toString(),
@@ -222,8 +230,63 @@ export async function googleLogin(data: {
     };
 
     const refreshTokenStr = generateRefreshToken(tokenPayload);
-    // Persist refresh token in DB
-    await storeRefreshToken(user!._id.toString(), refreshTokenStr);
+    
+    // Background execution to speed up response
+    storeRefreshToken(user!._id.toString(), refreshTokenStr).catch(() => {});
+
+    return {
+        user: user!,
+        accessToken: generateAccessToken(tokenPayload),
+        refreshToken: refreshTokenStr,
+    };
+}
+
+// ─── Firebase Phone Login ───
+export async function firebasePhoneLogin(data: { token: string }) {
+    const { token } = data;
+
+    // Verify the Firebase ID token server-side
+    const decodedToken = await verifyFirebaseAuthToken(token);
+    const phone = decodedToken.phone_number;
+
+    if (!phone) {
+        throw new AppError(400, 'Invalid Firebase token: missing phone number.');
+    }
+
+    // Find existing user by phone
+    let user = await User.findOne({ phone }).lean();
+
+    if (!user) {
+        // Create new user
+        user = (await User.create({
+            email: `${phone.replace('+', '')}@otp.mission100.health`,
+            phone,
+            role: 'PATIENT',
+            isVerified: true, // Phone is verified by Firebase
+            isActive: true,
+            profile: {
+                firstName: 'User',
+                lastName: phone.slice(-4),
+                avatarUrl: '',
+            },
+        })).toObject();
+    } else if (!user.isVerified) {
+        await User.updateOne({ _id: user._id }, { isVerified: true });
+    }
+
+    // Non-blocking background update for lastLoginAt
+    User.updateOne({ _id: user!._id }, { lastLoginAt: new Date() }).catch(() => {});
+
+    const tokenPayload: JwtPayload = {
+        id: user!._id.toString(),
+        email: user!.email,
+        role: user!.role as JwtPayload['role'],
+    };
+
+    const refreshTokenStr = generateRefreshToken(tokenPayload);
+    
+    // Background execution to speed up response
+    storeRefreshToken(user!._id.toString(), refreshTokenStr).catch(() => {});
 
     return {
         user: user!,
@@ -241,20 +304,25 @@ async function verifyGoogleToken(idToken: string): Promise<{
     picture?: string;
 }> {
     try {
-        // First try: verify as a raw Google ID token
-        const googleRes = await fetch(
-            `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
-        );
-        const googlePayload = await googleRes.json();
-
-        if (googleRes.ok && !googlePayload.error) {
-            return {
-                sub: googlePayload.sub,
-                email: googlePayload.email,
-                given_name: googlePayload.given_name,
-                family_name: googlePayload.family_name,
-                picture: googlePayload.picture,
-            };
+        // First try: verify as a raw Google ID token using google-auth-library locally
+        try {
+            const ticket = await googleClient.verifyIdToken({
+                idToken: idToken,
+                audience: env.googleClientId,
+            });
+            const payload = ticket.getPayload();
+            if (payload) {
+                return {
+                    sub: payload.sub,
+                    email: payload.email!,
+                    given_name: payload.given_name,
+                    family_name: payload.family_name,
+                    picture: payload.picture,
+                };
+            }
+        } catch (e) {
+            // Verification failed, maybe it's a Firebase token. Fall through to Firebase check.
+            console.error('Google token verification failed, trying Firebase:', e);
         }
 
         // Second try: verify as a Firebase ID token using Firebase's public key endpoint
@@ -331,8 +399,10 @@ export async function appleLogin(data: {
     };
 
     const refreshTokenStr = generateRefreshToken(tokenPayload);
-    // Persist refresh token in DB
-    await storeRefreshToken(user!._id.toString(), refreshTokenStr);
+    
+    // Background execution to speed up response
+    storeRefreshToken(user!._id.toString(), refreshTokenStr).catch(() => {});
+    User.updateOne({ _id: user!._id }, { lastLoginAt: new Date() }).catch(() => {});
 
     return {
         user: user!,
@@ -421,8 +491,23 @@ export async function forgotPassword(email: string) {
         expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
     });
 
-    // TODO: In production, send this OTP via Email
-    console.log(`[DEV ONLY] Password reset OTP for ${email}: ${otp}`);
+    if (env.smtpUser) {
+        await sendEmail({
+            to: email,
+            subject: 'Reset Your Mission100 Password',
+            html: `
+                <div style="font-family: Arial, sans-serif; padding: 20px;">
+                    <h2 style="color: #0F766E;">Mission100</h2>
+                    <p>Hello,</p>
+                    <p>Your password reset code is:</p>
+                    <h1 style="letter-spacing: 4px; color: #1E293B;">${otp}</h1>
+                    <p>This code will expire in 15 minutes.</p>
+                </div>
+            `,
+        });
+    } else {
+        console.log(`[DEV ONLY] Password reset OTP for ${email}: ${otp}`);
+    }
 
     return true;
 }
@@ -445,7 +530,7 @@ export async function resetPassword(email: string, otp: string, newPassword: str
         throw new AppError(400, 'User not found.');
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
     await User.updateOne({ _id: user._id }, { passwordHash });
 
     // Delete the OTP after successful reset
@@ -476,8 +561,24 @@ export async function sendPublicEmailOTP(email: string) {
         expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
     });
 
-    // In production, send via email service
-    console.log(`[DEV ONLY] Email verification OTP for ${email}: ${otp}`);
+    if (env.smtpUser) {
+        await sendEmail({
+            to: email,
+            subject: 'Your Mission100 Verification Code',
+            html: `
+                <div style="font-family: Arial, sans-serif; padding: 20px;">
+                    <h2 style="color: #0F766E;">Mission100</h2>
+                    <p>Hello,</p>
+                    <p>Your email verification code is:</p>
+                    <h1 style="letter-spacing: 4px; color: #1E293B;">${otp}</h1>
+                    <p>This code will expire in 15 minutes.</p>
+                </div>
+            `,
+        });
+    } else {
+        // Fallback for dev without SMTP
+        console.log(`[DEV ONLY] Email verification OTP for ${email}: ${otp}`);
+    }
 
     return { otp };
 }
@@ -530,8 +631,23 @@ export async function sendEmailVerification(userId: string) {
         expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
     });
 
-    // TODO: In production, send this OTP via Email
-    console.log(`[DEV ONLY] Email verification OTP for ${user.email}: ${otp}`);
+    if (env.smtpUser) {
+        await sendEmail({
+            to: user.email,
+            subject: 'Verify your Mission100 Account',
+            html: `
+                <div style="font-family: Arial, sans-serif; padding: 20px;">
+                    <h2 style="color: #0F766E;">Mission100</h2>
+                    <p>Welcome, ${user.profile?.firstName || 'User'}!</p>
+                    <p>Your email verification code is:</p>
+                    <h1 style="letter-spacing: 4px; color: #1E293B;">${otp}</h1>
+                    <p>This code will expire in 15 minutes.</p>
+                </div>
+            `,
+        });
+    } else {
+        console.log(`[DEV ONLY] Email verification OTP for ${user.email}: ${otp}`);
+    }
 
     return true;
 }
@@ -552,7 +668,7 @@ export async function changePassword(userId: string, currentPassword: string, ne
         throw new AppError(400, 'Current password is incorrect.');
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
     await User.updateOne({ _id: user._id }, { passwordHash });
 
     return true;

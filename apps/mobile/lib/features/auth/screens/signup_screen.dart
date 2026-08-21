@@ -13,15 +13,22 @@ class SignupScreen extends ConsumerStatefulWidget {
   ConsumerState<SignupScreen> createState() => _SignupScreenState();
 }
 
+enum SignupStep { register, verifyEmail }
+
 class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _otpController = TextEditingController();
+
+  SignupStep _currentStep = SignupStep.register;
   bool _isLoading = false;
+  bool _isVerifyLoading = false;
   bool _showPassword = false;
   String? _errorMessage;
+  String? _verifyMessage;
 
   Future<void> _handleSignup() async {
     setState(() => _errorMessage = null);
@@ -59,7 +66,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         ref.read(authProvider.notifier).setAuth(data['user'], accessToken);
         
         if (mounted) {
-          context.go('/dashboard');
+          setState(() {
+            _currentStep = SignupStep.verifyEmail;
+            _errorMessage = null;
+          });
         }
       } else {
         setState(() => _errorMessage = response.data['error'] ?? 'Could not register');
@@ -74,6 +84,63 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _handleSendEmailOTP() async {
+    setState(() {
+      _verifyMessage = null;
+      _errorMessage = null;
+      _isVerifyLoading = true;
+    });
+    try {
+      final response = await api.post('/auth/send-email-otp', data: {
+        'email': _emailController.text,
+      });
+      if (response.data['success'] == true) {
+        setState(() => _verifyMessage = 'Verification code sent to your email.');
+      } else {
+        setState(() => _errorMessage = response.data['error'] ?? 'Could not send OTP');
+      }
+    } on DioException catch (e) {
+      setState(() {
+        _errorMessage = e.response?.data['error'] ?? 'Network error occurred. Please try again.';
+      });
+    } catch (e) {
+      setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _isVerifyLoading = false);
+    }
+  }
+
+  Future<void> _handleVerifyEmail() async {
+    if (_otpController.text.length != 6) {
+       setState(() => _errorMessage = 'Please enter a 6-digit code');
+       return;
+    }
+    setState(() {
+      _verifyMessage = null;
+      _errorMessage = null;
+      _isVerifyLoading = true;
+    });
+    try {
+      final response = await api.post('/auth/verify-email', data: {
+        'email': _emailController.text,
+        'otp': _otpController.text,
+      });
+      if (response.data['success'] == true) {
+        if (mounted) context.go('/dashboard');
+      } else {
+        setState(() => _errorMessage = response.data['error'] ?? 'Invalid OTP');
+      }
+    } on DioException catch (e) {
+      setState(() {
+        _errorMessage = e.response?.data['error'] ?? 'Network error occurred. Please try again.';
+      });
+    } catch (e) {
+      setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _isVerifyLoading = false);
     }
   }
 
@@ -160,6 +227,82 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       ),
                     ),
 
+                  if (_verifyMessage != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1FAE5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _verifyMessage!,
+                        style: const TextStyle(color: Color(0xFF047857), fontSize: 13, fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+
+                  if (_currentStep == SignupStep.verifyEmail) ...[
+                    const Text('Verify your email', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+                    const SizedBox(height: 8),
+                    Text('We need to verify ${_emailController.text}', style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280))),
+                    const SizedBox(height: 24),
+                    
+                    SizedBox(
+                      height: 54,
+                      child: ElevatedButton(
+                        onPressed: _isVerifyLoading ? null : _handleSendEmailOTP,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF3F4F6),
+                          foregroundColor: const Color(0xFF374151),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 0,
+                        ),
+                        child: _isVerifyLoading 
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Text('Send Verification Code', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    const Text('Verification Code', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF4B5563))),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 52,
+                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE5E7EB), width: 1.5), borderRadius: BorderRadius.circular(12), color: const Color(0xFFF9FAFB)),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        controller: _otpController, 
+                        keyboardType: TextInputType.number, 
+                        maxLength: 6,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 20, letterSpacing: 8, fontWeight: FontWeight.bold),
+                        decoration: const InputDecoration(border: InputBorder.none, counterText: '', hintText: '000000', hintStyle: TextStyle(color: Color(0xFF9CA3AF), letterSpacing: 8, fontSize: 20)),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    SizedBox(
+                      height: 54,
+                      child: ElevatedButton(
+                        onPressed: _isVerifyLoading || _otpController.text.length != 6 ? null : _handleVerifyEmail,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF22C55E),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 4,
+                          shadowColor: const Color(0xFF10B981).withOpacity(0.3),
+                        ),
+                        child: _isVerifyLoading 
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Text('Verify Email', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => context.go('/dashboard'),
+                      child: const Text('Skip for now', style: TextStyle(color: Color(0xFF6B7280), fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                  ] else ...[
                   // Name Row
                   Row(
                     children: [
@@ -272,6 +415,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       ),
                     ],
                   ),
+                  ],
                 ],
               ),
             ),

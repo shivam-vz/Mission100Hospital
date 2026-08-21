@@ -97,7 +97,7 @@ export default function Login() {
     script.onload = () => {
       if (window.google?.accounts?.id) {
         window.google.accounts.id.initialize({
-          client_id: '1089829408269-7q3q3q3q3q3q3q3q3q3q3q3q3q3q3q.apps.googleusercontent.com',
+          client_id: '823786547010-4i463qtdejvpub9r94dbch2lmrq92l1e.apps.googleusercontent.com',
           callback: (response: any) => { handleGoogleLogin(response.credential); },
           auto_select: false,
           cancel_on_tap_outside: true,

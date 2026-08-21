@@ -43,7 +43,8 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
     final specialty = doctor['specialization'] ?? doctor['specialty'] ?? 'General Physician';
     final experience = doctor['experience'] ?? 5;
     final rating = doctor['rating'] ?? 4.9;
-    final fee = doctor['consultationFee'] ?? 500;
+    final fee = doctor['consultationFee'] ?? 999;
+    final onlineFee = doctor['onlineConsultationFee'] ?? 499;
     final qualification = doctor['qualification'] ?? 'MBBS';
     final bio = doctor['bio'] ?? 'A dedicated and compassionate healthcare professional.';
 
@@ -165,7 +166,8 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Consultation Fee', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                  Text('₹$fee', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 24)),
+                  Text('₹$onlineFee (Online)', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('₹$fee (Clinic)', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 16)),
                 ],
               ),
             ),

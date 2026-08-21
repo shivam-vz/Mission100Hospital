@@ -14,7 +14,9 @@ import { getRevenueByMonth } from '../../services/payment.service';
 import multer from 'multer';
 import { MedicalRecord } from '../../models/MedicalRecord';
 import { User } from '../../models/User';
-
+import { HealthCheckup } from '../../models/HealthCheckup';
+import planRoutes from './plan.routes';
+import { PlanController } from './plan.controller';
 // ─── Multer: memory storage for PDF uploads ───
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -32,6 +34,8 @@ const router = Router();
 
 // ─── Admin Middleware ───
 router.use(authenticate, requireAdmin);
+
+router.use('/plans', planRoutes);
 
 // ──────────────────────────────────────────────────
 // Dashboard
@@ -111,6 +115,9 @@ router.patch('/users/:id/status', async (req: Request, res: Response, next: Next
     next(error);
   }
 });
+
+// POST /admin/users/:id/plans
+router.post('/users/:id/plans', PlanController.assignPlan);
 
 // ──────────────────────────────────────────────────
 // Doctors
@@ -395,6 +402,46 @@ router.delete('/medical-records/:id', async (req: Request, res: Response, next: 
       return;
     }
     res.json({ success: true, message: 'Medical record deleted.' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ──────────────────────────────────────────────────
+// Health Checkup Bookings
+// ──────────────────────────────────────────────────
+
+// GET /admin/health-checkups
+router.get('/health-checkups', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const checkups = await HealthCheckup.find()
+      .populate('user', 'name email phone')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: checkups });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// PUT /admin/health-checkups/:id/status
+router.put('/health-checkups/:id/status', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { status } = req.body;
+    if (!['PENDING', 'REVIEWED', 'CANCELLED'].includes(status)) {
+      res.status(400).json({ success: false, error: 'Invalid status' });
+      return;
+    }
+    const checkup = await HealthCheckup.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    ).populate('user', 'name email phone');
+    
+    if (!checkup) {
+      res.status(404).json({ success: false, error: 'Checkup not found' });
+      return;
+    }
+    res.json({ success: true, data: checkup });
   } catch (error) {
     next(error);
   }

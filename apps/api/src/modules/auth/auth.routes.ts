@@ -49,6 +49,7 @@ router.post('/login', authLimiter, validate(loginSchema), authController.login);
 router.post('/otp/request', otpLimiter, validate(otpRequestSchema), authController.requestOTP);
 router.post('/otp/verify', authLimiter, validate(otpVerifySchema), authController.verifyOTP);
 router.post('/google', authLimiter, validate(googleLoginSchema), authController.googleLogin);
+router.post('/firebase-phone', authLimiter, authController.firebasePhoneLogin);
 router.post('/apple', authLimiter, validate(appleLoginSchema), authController.appleLogin);
 router.post('/forgot-password', otpLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword);

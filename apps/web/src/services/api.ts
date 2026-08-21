@@ -460,7 +460,37 @@ class ApiClient {
 
   getAuditLogs(params: Record<string, string> = {}) {
     const query = new URLSearchParams(params).toString();
-    return this.request<any>(`/admin/audit-logs?${query}`);
+    return this.request<any>(`/admin/audit?${query}`);
+  }
+
+  // Health Plans (Admin)
+  getPlans() {
+    return this.request<any>('/admin/plans');
+  }
+
+  createPlan(data: any) {
+    return this.request<any>('/admin/plans', { method: 'POST', body: data });
+  }
+
+  updatePlan(id: string, data: any) {
+    return this.request<any>(`/admin/plans/${id}`, { method: 'PUT', body: data });
+  }
+
+  deletePlan(id: string) {
+    return this.request<any>(`/admin/plans/${id}`, { method: 'DELETE' });
+  }
+
+  assignPlan(userId: string, planId: string) {
+    return this.request<any>(`/admin/users/${userId}/plans`, { method: 'POST', body: { planId } });
+  }
+
+  // Admin Health Checkups
+  getHealthCheckups() {
+    return this.request<any>('/admin/health-checkups');
+  }
+
+  updateHealthCheckupStatus(id: string, status: string) {
+    return this.request<any>(`/admin/health-checkups/${id}/status`, { method: 'PUT', body: { status } });
   }
 
   // Zoom Meetings

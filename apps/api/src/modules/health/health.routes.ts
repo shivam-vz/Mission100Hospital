@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { happinessAssessmentSchema, wellnessGoalSchema } from '@mission100/validation';
-import { WellnessGoal, HappinessIndex } from '../../models';
+import { WellnessGoal, HappinessIndex, HealthCheckup } from '../../models';
 
 const router = Router();
 
@@ -60,6 +60,29 @@ router.get('/goals', authenticate, async (req: Request, res: Response, next: Nex
   try {
     const goals = await WellnessGoal.find({ user: req.user!.id }).sort({ createdAt: -1 });
     res.json({ success: true, data: goals });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Book Health Checkup ───
+router.post('/checkups', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { focusArea, preferredDate, symptoms } = req.body;
+    
+    if (!focusArea || !preferredDate) {
+      res.status(400).json({ success: false, error: 'Focus area and preferred date are required' });
+      return;
+    }
+
+    const checkup = await HealthCheckup.create({
+      user: req.user!.id,
+      focusArea,
+      preferredDate,
+      symptoms
+    });
+
+    res.status(201).json({ success: true, data: checkup });
   } catch (error) {
     next(error);
   }

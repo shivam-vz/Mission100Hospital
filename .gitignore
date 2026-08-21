@@ -49,3 +49,8 @@ apps/api/prisma/migrations/
 
 # Misc
 *.tsbuildinfo
+hostinger_deploy_staging/
+hostinger-deploy/
+*.zip
+deploy_key
+deploy_key.pub

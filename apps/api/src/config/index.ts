@@ -5,9 +5,13 @@
 import dotenv from 'dotenv';
 import { resolve } from 'path';
 
-// Load the monorepo root .env first (lower priority)
+// Load .env from current working directory (works in bundled deployments)
+dotenv.config();
+// Load .env next to the running script (works in bundled deployments)
+dotenv.config({ path: resolve(__dirname, '.env') });
+// Load the monorepo root .env first (lower priority, dev only)
 dotenv.config({ path: resolve(__dirname, '../../../../.env') });
-// Load api-specific .env with override:true so it always wins
+// Load api-specific .env with override:true so it always wins (dev only)
 dotenv.config({ path: resolve(__dirname, '../../.env'), override: true });
 
 // ─── Environment Variables ───

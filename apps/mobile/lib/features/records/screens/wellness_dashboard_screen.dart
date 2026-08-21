@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_client.dart';
 
 class WellnessDashboardScreen extends StatefulWidget {
@@ -70,6 +71,40 @@ class _WellnessDashboardScreenState extends State<WellnessDashboardScreen> {
             _buildModuleCard(context, 'Mental Happiness', '🧘', 'Meditation and mood tracking', '/happiness', Colors.purple),
             _buildModuleCard(context, 'Ayurveda', '🌿', 'Natural remedies and dosha', '/ayurveda', Colors.orange),
             _buildModuleCard(context, 'Longevity Hub', '🧬', 'Anti-aging and biohacking', '/longevity', Colors.teal),
+            const SizedBox(height: 32),
+
+            // Yoga & Exercise Videos Section
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Yoga & Exercise Videos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 200,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _buildVideoCard(
+                    'Morning Yoga Stretch',
+                    '15 Min daily routine',
+                    'https://img.youtube.com/vi/VaoV1PrYft4/0.jpg',
+                    'https://www.youtube.com/watch?v=VaoV1PrYft4',
+                  ),
+                  _buildVideoCard(
+                    'Yoga for Beginners',
+                    '20 Min full body',
+                    'https://img.youtube.com/vi/v7AYKMP6rOE/0.jpg',
+                    'https://www.youtube.com/watch?v=v7AYKMP6rOE',
+                  ),
+                  _buildVideoCard(
+                    'Yoga for Back Pain',
+                    'Gentle relief stretches',
+                    'https://img.youtube.com/vi/XeXz8fIZDCE/0.jpg',
+                    'https://www.youtube.com/watch?v=XeXz8fIZDCE',
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -124,6 +159,57 @@ class _WellnessDashboardScreenState extends State<WellnessDashboardScreen> {
               ),
             ),
             const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoCard(String title, String subtitle, String thumbnailUrl, String videoUrl) {
+    return GestureDetector(
+      onTap: () async {
+        final uri = Uri.parse(videoUrl);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+      child: Container(
+        width: 250,
+        margin: const EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 4))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.network(thumbnailUrl, fit: BoxFit.cover, errorBuilder: (c, e, s) => Container(color: Colors.grey[200])),
+                  Container(
+                    color: Colors.black.withOpacity(0.2),
+                    child: const Center(
+                      child: Icon(Icons.play_circle_fill, color: Colors.white, size: 48),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                ],
+              ),
+            ),
           ],
         ),
       ),

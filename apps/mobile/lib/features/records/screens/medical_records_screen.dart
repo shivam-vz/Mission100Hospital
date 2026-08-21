@@ -88,7 +88,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
       final token = prefs.getString('accessToken');
       if (token == null) return;
       
-      final url = Uri.parse('http://localhost:4000/api/users/medical-history/$id/file?token=$token');
+      final url = Uri.parse('https://ivory-mongoose-548300.hostingersite.com/api/users/medical-history/$id/file?token=$token');
       if (await canLaunchUrl(url)) {
         await launchUrl(url, mode: LaunchMode.externalApplication);
       } else {

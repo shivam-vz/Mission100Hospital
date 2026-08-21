@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/network/api_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -13,9 +14,39 @@ class HealthFeedScreen extends StatefulWidget {
 
 class _HealthFeedScreenState extends State<HealthFeedScreen> {
   String _activeTab = 'All';
-  final List<String> _tabs = ['All', 'Diet', 'Videos', 'Articles', 'Awareness'];
+  final List<String> _tabs = ['All', 'Yoga & Exercise', 'Diet', 'Videos', 'Articles', 'Awareness'];
   bool _isLoading = true;
   List<dynamic> _feedItems = [];
+
+  final List<dynamic> _staticYogaVideos = [
+    {
+      'type': 'VIDEO',
+      'category': 'Yoga & Exercise',
+      'title': '15 Min Morning Yoga Routine',
+      'description': 'Start your day with this invigorating 15-minute full body morning yoga flow for flexibility and energy.',
+      'thumbnailUrl': 'https://img.youtube.com/vi/VaoV1PrYft4/0.jpg',
+      'contentUrl': 'https://www.youtube.com/watch?v=VaoV1PrYft4',
+      'authorId': {'profile': {'firstName': 'Dr. Laxmi', 'lastName': 'Singh (Yoga Expert)'}},
+    },
+    {
+      'type': 'VIDEO',
+      'category': 'Yoga & Exercise',
+      'title': 'Yoga for Beginners - Deep Stretch & Mobility',
+      'description': 'Gentle 20-minute yoga practice tailored for beginners to improve posture and relieve stress.',
+      'thumbnailUrl': 'https://img.youtube.com/vi/v7AYKMP6rOE/0.jpg',
+      'contentUrl': 'https://www.youtube.com/watch?v=v7AYKMP6rOE',
+      'authorId': {'profile': {'firstName': 'Dr. Laxmi', 'lastName': 'Singh (Yoga Expert)'}},
+    },
+    {
+      'type': 'VIDEO',
+      'category': 'Yoga & Exercise',
+      'title': 'Yoga Therapy for Lower Back Pain Relief',
+      'description': 'Targeted spinal stretches and core stability exercises to eliminate lower back stiffness.',
+      'thumbnailUrl': 'https://img.youtube.com/vi/XeXz8fIZDCE/0.jpg',
+      'contentUrl': 'https://www.youtube.com/watch?v=XeXz8fIZDCE',
+      'authorId': {'profile': {'firstName': 'Dr. Laxmi', 'lastName': 'Singh (Yoga Expert)'}},
+    },
+  ];
   String? _error;
 
   int _currentPage = 1;
@@ -54,6 +85,7 @@ class _HealthFeedScreenState extends State<HealthFeedScreen> {
     // Determine query parameters based on active tab and page
     String? categoryParam;
     String? typeParam;
+    if (_activeTab == 'Yoga & Exercise') categoryParam = 'Yoga';
     if (_activeTab == 'Diet') categoryParam = 'Diet';
     if (_activeTab == 'Awareness') categoryParam = 'Awareness';
     if (_activeTab == 'Videos') typeParam = 'VIDEO';
@@ -72,7 +104,10 @@ class _HealthFeedScreenState extends State<HealthFeedScreen> {
       );
 
       if (response.data['success'] == true) {
-        final List<dynamic> newItems = response.data['data'] ?? [];
+        final newItems = response.data['data'] as List<dynamic>;
+        if (newItems.isEmpty) {
+          _hasMore = false;
+        }
         final pagination = response.data['pagination'] ?? {};
         final totalPages = pagination['pages'] ?? 1;
 
@@ -80,7 +115,9 @@ class _HealthFeedScreenState extends State<HealthFeedScreen> {
           if (isLoadMore) {
             _feedItems.addAll(newItems);
           } else {
-            _feedItems = newItems;
+            _feedItems = (_activeTab == 'All' || _activeTab == 'Yoga & Exercise') 
+                ? [..._staticYogaVideos, ...newItems] 
+                : newItems;
           }
           _hasMore = _currentPage < totalPages;
           _isLoading = false;
@@ -93,15 +130,12 @@ class _HealthFeedScreenState extends State<HealthFeedScreen> {
           _isLoadMoreRunning = false;
         });
       }
-    } on DioException catch (e) {
-      setState(() {
-        _error = e.message;
-        _isLoading = false;
-        _isLoadMoreRunning = false;
-      });
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        if (!isLoadMore) {
+          _feedItems = List.from(_staticYogaVideos);
+          _error = null;
+        }
         _isLoading = false;
         _isLoadMoreRunning = false;
       });
@@ -244,6 +278,54 @@ class _HealthFeedScreenState extends State<HealthFeedScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              // Services Banner Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          context.push('/medicine');
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                          decoration: BoxDecoration(color: Colors.orange[50], borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.orange.shade200)),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.local_pharmacy, color: Colors.orange, size: 18),
+                              SizedBox(width: 6),
+                              Text('Buy Medicine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.orange)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          context.push('/blood_bank');
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                          decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.red.shade200)),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.bloodtype, color: Colors.red, size: 18),
+                              SizedBox(width: 6),
+                              Text('Blood Bank', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.red)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
           ),
         ),

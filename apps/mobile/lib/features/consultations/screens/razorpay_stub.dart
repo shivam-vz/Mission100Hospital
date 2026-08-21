@@ -1,13 +1,31 @@
-// Stub classes to prevent compilation errors on non-web platforms
+// Stub classes for razorpay_flutter on web platform
+// These prevent compilation errors when building for web,
+// where the native Razorpay SDK is not used.
 
-class JsObject {
-  JsObject();
-  static dynamic jsify(dynamic object) => null;
+class Razorpay {
+  static const String EVENT_PAYMENT_SUCCESS = 'payment.success';
+  static const String EVENT_PAYMENT_ERROR = 'payment.error';
+  static const String EVENT_EXTERNAL_WALLET = 'payment.external_wallet';
+
+  void on(String event, Function handler) {}
+  void open(Map<String, dynamic> options) {}
+  void clear() {}
 }
 
-class JsContext {
-  dynamic callMethod(String method, [List? args]) => null;
-  dynamic operator [](dynamic key) => null;
+class PaymentSuccessResponse {
+  final String? paymentId;
+  final String? orderId;
+  final String? signature;
+  PaymentSuccessResponse(this.paymentId, this.orderId, this.signature);
 }
 
-final context = JsContext();
+class PaymentFailureResponse {
+  final int? code;
+  final String? message;
+  PaymentFailureResponse(this.code, this.message);
+}
+
+class ExternalWalletResponse {
+  final String? walletName;
+  ExternalWalletResponse(this.walletName);
+}

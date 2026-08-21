@@ -94,7 +94,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Souvik', 'lastName': 'Mahapatra'}},
           'specialization': 'General Physician (MBBS)',
           'experience': 8,
-          'consultationFee': 499,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.9',
           'qualification': 'MBBS, MD',
           'bio': 'Dr. Souvik Mahapatra is an experienced general physician with 8+ years of practice. Specializes in preventive care, lifestyle medicine and chronic disease management.',
@@ -105,7 +106,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Ayushi', 'lastName': 'Gangwar'}},
           'specialization': 'Nutritionist & Dietitian',
           'experience': 6,
-          'consultationFee': 399,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'M.Sc (Food and Nutrition)',
           'bio': 'Dr. Ayushi Gangwar is a certified nutritionist and dietitian. She creates personalized diet plans for weight management, PCOS, diabetes, and sports nutrition.',
@@ -116,7 +118,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Shikha', 'lastName': 'Sharma'}},
           'specialization': 'Clinical Nutritionist',
           'experience': 5,
-          'consultationFee': 349,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.7',
           'qualification': 'MSc Nutrition Science',
           'bio': 'Shikha Sharma is a clinical nutritionist focusing on therapeutic diets, gut health, and metabolic disorders. She helps patients achieve lasting lifestyle changes.',
@@ -127,7 +130,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Ujjwal', 'lastName': 'Kumar'}},
           'specialization': 'Homeopathic Doctor',
           'experience': 10,
-          'consultationFee': 299,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'BHMS',
           'bio': 'Dr. Ujjwal Kumar is a seasoned homeopathic physician with over 10 years of experience treating chronic illnesses, skin conditions, and autoimmune disorders naturally.',
@@ -138,7 +142,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Laxmi', 'lastName': 'Singh'}},
           'specialization': 'Yoga & Wellness Expert',
           'experience': 7,
-          'consultationFee': 249,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.9',
           'qualification': 'PG Diploma in Yoga Education',
           'bio': 'Laxmi Singh is a certified yoga educator and wellness coach. She offers personalized yoga therapy sessions for stress relief, flexibility, back pain and mental health.',
@@ -149,7 +154,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Priyanka', 'lastName': 'Bhagat'}},
           'specialization': 'Certified Nutritionist',
           'experience': 4,
-          'consultationFee': 329,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'Certified Nutritionist & Health Coach',
           'bio': 'Priyanka Bhagat is a certified nutritionist and health coach. She specializes in weight management, hormonal balance, and plant-based nutrition plans.',
@@ -160,7 +166,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
           'user': {'profile': {'firstName': 'Aswin', 'lastName': 'Kumar'}},
           'specialization': 'Fitness Coach',
           'experience': 5,
-          'consultationFee': 199,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.7',
           'qualification': 'Certified Personal Trainer',
           'bio': 'Aswin Kumar is a certified fitness coach with expertise in strength training, weight loss, and functional fitness. He creates custom workout plans for all fitness levels.',
@@ -285,7 +292,8 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
     final name = 'Dr. ${profile['firstName'] ?? ''} ${profile['lastName'] ?? ''}'.trim();
     final specialty = doc['specialization'] ?? doc['specialty'] ?? 'General Practitioner';
     final exp = doc['experience'] ?? 5;
-    final fee = doc['consultationFee'] ?? 50;
+    final fee = doc['consultationFee'] ?? 999;
+    final onlineFee = doc['onlineConsultationFee'] ?? 499;
     final rating = doc['rating'] ?? '4.8';
     final imagePath = doc['imagePath'] as String?;
     final doctorId = doc['_id'];
@@ -339,7 +347,7 @@ class _DoctorsListScreenState extends ConsumerState<DoctorsListScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(color: Colors.green[50], borderRadius: BorderRadius.circular(12)),
-                          child: Text('₹$fee', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+                          child: Text('₹$onlineFee - ₹$fee', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
                         ),
                       ],
                     ),

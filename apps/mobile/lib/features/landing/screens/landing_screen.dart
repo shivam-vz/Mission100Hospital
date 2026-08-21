@@ -13,6 +13,8 @@ class LandingScreen extends StatelessWidget {
           children: [
             _buildHeroSection(context),
             _buildStatsBar(),
+            _buildHeartOptimizationHero(context),
+            _buildClinicalFocusAreas(context),
             _buildFeaturesGrid(context),
             _buildHowItWorks(),
             _buildBottomCTA(context),
@@ -190,6 +192,8 @@ class LandingScreen extends StatelessWidget {
       {'icon': Icons.video_camera_front, 'title': 'Video Consultations', 'desc': 'HD video calls with doctors from the comfort of your home. Secure and HIPAA-compliant.', 'color': const Color(0xFF10B981)},
       {'icon': Icons.folder_shared, 'title': 'Digital Records', 'desc': 'All your medical records, prescriptions & reports organized in one secure digital vault.', 'color': const Color(0xFFF59E0B)},
       {'icon': Icons.receipt_long, 'title': 'Digital Prescriptions', 'desc': 'E-prescriptions sent directly to your pharmacy. Manage refills and dosage reminders.', 'color': const Color(0xFF06B6D4)},
+      {'icon': Icons.local_pharmacy, 'title': 'Buy Medicine', 'desc': 'Order medicines and healthcare products online with fast home delivery.', 'color': const Color(0xFFF97316)},
+      {'icon': Icons.bloodtype, 'title': 'Blood Bank', 'desc': 'Quick access to blood banks and donors in your area during emergencies.', 'color': const Color(0xFFDC2626)},
     ];
 
     return Padding(
@@ -557,6 +561,193 @@ class LandingScreen extends StatelessWidget {
       child: Center(
         child: Icon(icon, color: iconColor, size: 22),
       ),
+    );
+  }
+
+  Widget _buildClinicalFocusAreas(BuildContext context) {
+    final areas = [
+      {'icon': '❤️', 'title': 'Heart Attack Prevention', 'desc': 'Prioritizing cardiac safety through advanced ECG analysis and risk assessment.'},
+      {'icon': '🧠', 'title': 'Mental Health Stress', 'desc': 'Holistic support for stress and happiness measurement to ensure peace of mind.'},
+      {'icon': '🦴', 'title': 'Body & Bone Strength', 'desc': 'Monitoring bone measurement and body strength to maintain mobility into old age.'},
+      {'icon': '⏳', 'title': 'Anti-Aging Science', 'desc': 'Utilizing preventive healthcare and death prediction modeling to extend your healthy years.'},
+      {'icon': '🧘', 'title': 'Yoga & Ayurveda', 'desc': 'Blending ancient wellness practices with modern medicine for a complete health ecosystem.'},
+      {'icon': '🧍', 'title': 'Body Preservation', 'desc': 'Preserving body health just before end-of-life stages to ensure maximum longevity.'},
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Column(
+        children: [
+          const Text(
+            'Our Main Clinical Focus Areas',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          GridView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.70,
+            ),
+            itemCount: areas.length,
+            itemBuilder: (context, index) {
+              final area = areas[index];
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2FBF5),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(area['icon']!, style: const TextStyle(fontSize: 24)),
+                    const SizedBox(height: 12),
+                    Text(
+                      area['title']!,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF047857)),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: Text(
+                        area['desc']!,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () {},
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFF10B981), width: 1),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Read More', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
+                          SizedBox(width: 4),
+                          Icon(Icons.arrow_forward, color: Color(0xFF10B981), size: 12),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeartOptimizationHero(BuildContext context) {
+    return Container(
+      color: Colors.white,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Mission 100',
+            style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1),
+          ),
+          const Text(
+            'LIVE 100 YEARS',
+            style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w600, fontSize: 10, letterSpacing: 2),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Heart Attack Prevention\n& Health Optimization.',
+            style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), height: 1.1),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Personalized Care for a Healthier Heart.',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+          ),
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Our Core Pillars:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A))),
+                const SizedBox(height: 16),
+                _buildChecklistItem('Comprehensive preventive healthcare framework for adults.'),
+                const SizedBox(height: 12),
+                _buildChecklistItem('Early detection of critical heart risks.'),
+                const SizedBox(height: 12),
+                _buildChecklistItem('Specialized neuro-care and mental health support.'),
+                const SizedBox(height: 12),
+                _buildChecklistItem('Long-term quality of life preservation.'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 54,
+            child: ElevatedButton(
+              onPressed: () => context.go('/login'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF10B981),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Check Heart Risk Now', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward, color: Colors.white, size: 20),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            '*Mission 100 provides preventative care and health optimization. Consultations and risk assessments do not replace emergency medical care.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8), height: 1.4),
+          ),
+          const SizedBox(height: 48),
+          Center(
+            child: Image.asset(
+              'assets/nurse_hero.png',
+              height: 350,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Container(
+                height: 300,
+                width: 250,
+                decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(20)),
+                child: const Center(child: Icon(Icons.image, size: 64, color: Color(0xFFCBD5E1))),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChecklistItem(String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.check, color: Color(0xFF10B981), size: 20),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.4))),
+      ],
     );
   }
 }

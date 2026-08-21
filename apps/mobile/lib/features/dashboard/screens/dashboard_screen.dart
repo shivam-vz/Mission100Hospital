@@ -23,21 +23,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   bool _isLoadingDoctors = true;
   String _currentLocationText = 'Locating...';
 
+  // Daily Vitals & Tracker State
+  int _waterCups = 0;
+  int _steps = 0;
+  int _heartRate = 72;
+
   final List<Map<String, String>> _heroSlides = [
+    {
+      'image': 'assets/heart_checkup_banner.png',
+      'title': 'PREVENT HEART ATTACK BEFORE IT HAPPENS',
+      'subtitle': 'Complete Heart Checkup at Home - Senior Doctor Visit & ECG.',
+      'action': 'heart_checkup',
+    },
+    {
+      'image': 'assets/free_checkup_banner.png',
+      'title': 'FREE HEALTH CHECKUP',
+      'subtitle': 'Comprehensive wellness assessment on the house.',
+      'action': 'free_checkup',
+    },
     {
       'image': 'assets/hero-slide-1.png',
       'title': 'WORLD-CLASS FACILITIES',
-      'subtitle': 'Experience the pinnacle of modern healthcare.'
+      'subtitle': 'Experience the pinnacle of modern healthcare.',
+      'action': 'book',
     },
     {
       'image': 'assets/hero-slide-2.png',
       'title': 'ADVANCED TECHNOLOGY',
-      'subtitle': 'State-of-the-art diagnostics and treatment.'
+      'subtitle': 'State-of-the-art diagnostics and treatment.',
+      'action': 'book',
     },
     {
       'image': 'assets/hero-slide-3.png',
       'title': 'TOP SPECIALISTS',
-      'subtitle': 'Consult with globally recognized medical experts.'
+      'subtitle': 'Consult with globally recognized medical experts.',
+      'action': 'book',
     }
   ];
 
@@ -91,6 +111,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     try {
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
+        timeLimit: const Duration(seconds: 3),
       );
       final dio = Dio();
       final response = await dio.get(
@@ -207,7 +228,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Souvik', 'lastName': 'Mahapatra'}},
           'specialization': 'General Physician (MBBS)',
           'experience': 8,
-          'consultationFee': 499,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.9',
           'qualification': 'MBBS, MD',
           'bio': 'Dr. Souvik Mahapatra is an experienced general physician with 8+ years of practice. Specializes in preventive care, lifestyle medicine and chronic disease management.',
@@ -220,7 +242,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Ayushi', 'lastName': 'Gangwar'}},
           'specialization': 'Nutritionist & Dietitian',
           'experience': 6,
-          'consultationFee': 399,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'M.Sc (Food and Nutrition)',
           'bio': 'Dr. Ayushi Gangwar is a certified nutritionist and dietitian. She creates personalized diet plans for weight management, PCOS, diabetes, and sports nutrition.',
@@ -233,7 +256,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Shikha', 'lastName': 'Sharma'}},
           'specialization': 'Clinical Nutritionist',
           'experience': 5,
-          'consultationFee': 349,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.7',
           'qualification': 'MSc Nutrition Science',
           'bio': 'Shikha Sharma is a clinical nutritionist focusing on therapeutic diets, gut health, and metabolic disorders. She helps patients achieve lasting lifestyle changes.',
@@ -246,7 +270,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Ujjwal', 'lastName': 'Kumar'}},
           'specialization': 'Homeopathic Doctor',
           'experience': 10,
-          'consultationFee': 299,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'BHMS',
           'bio': 'Dr. Ujjwal Kumar is a seasoned homeopathic physician with over 10 years of experience treating chronic illnesses, skin conditions, and autoimmune disorders naturally.',
@@ -259,7 +284,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Laxmi', 'lastName': 'Singh'}},
           'specialization': 'Yoga & Wellness Expert',
           'experience': 7,
-          'consultationFee': 249,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.9',
           'qualification': 'PG Diploma in Yoga Education',
           'bio': 'Laxmi Singh is a certified yoga educator and wellness coach. She offers personalized yoga therapy sessions for stress relief, flexibility, back pain and mental health.',
@@ -272,7 +298,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Priyanka', 'lastName': 'Bhagat'}},
           'specialization': 'Certified Nutritionist',
           'experience': 4,
-          'consultationFee': 329,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.8',
           'qualification': 'Certified Nutritionist & Health Coach',
           'bio': 'Priyanka Bhagat is a certified nutritionist and health coach. She specializes in weight management, hormonal balance, and plant-based nutrition plans.',
@@ -285,7 +312,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           'user': {'profile': {'firstName': 'Aswin', 'lastName': 'Kumar'}},
           'specialization': 'Fitness Coach',
           'experience': 5,
-          'consultationFee': 199,
+          'consultationFee': 999,
+          'onlineConsultationFee': 499,
           'rating': '4.7',
           'qualification': 'Certified Personal Trainer',
           'bio': 'Aswin Kumar is a certified fitness coach with expertise in strength training, weight loss, and functional fitness. He creates custom workout plans for all fitness levels.',
@@ -359,33 +387,57 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         Row(
                           children: [
                             Container(
-                              width: 48,
-                              height: 48,
+                              width: 52,
+                              height: 52,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFE2E8F0), width: 2),
-                                image: const DecorationImage(image: AssetImage('assets/user-avatar.png'), fit: BoxFit.cover),
+                                color: Colors.white,
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 4)),
+                                  BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 2)),
+                                ],
+                                image: avatarUrl != null
+                                    ? DecorationImage(image: NetworkImage(avatarUrl!), fit: BoxFit.cover)
+                                    : null,
                               ),
+                              child: avatarUrl == null
+                                  ? Container(
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          colors: [Color(0xFF60A5FA), Color(0xFF3B82F6)],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          firstName.isNotEmpty ? firstName[0].toUpperCase() : 'U',
+                                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 14),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Hi, $firstName', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF111827), letterSpacing: -0.5)),
+                                Text('Hi, $firstName', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111827), letterSpacing: -0.5)),
                                 const SizedBox(height: 4),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFF59E0B)]),
+                                    gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFD97706)]),
                                     borderRadius: BorderRadius.circular(16),
                                     boxShadow: const [BoxShadow(color: Color(0x33D97706), blurRadius: 6, offset: Offset(0, 2))],
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.workspace_premium, color: Colors.white, size: 12),
+                                      Icon(Icons.workspace_premium, color: Colors.white, size: 14),
                                       SizedBox(width: 4),
-                                      Text('Wellness Plus', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
+                                      Text('Wellness Plus', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
                                     ],
                                   ),
                                 ),
@@ -395,33 +447,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ),
                         InkWell(
                           onTap: () => context.push('/profile'),
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white,
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x1A3B82F6), blurRadius: 10, offset: Offset(0, 4)),
+                                  ],
+                                  border: Border.all(color: const Color(0xFFEFF6FF), width: 1),
+                                ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF0F9FF),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
+                                  ),
+                                  child: const Icon(Icons.person_outline_rounded, color: Color(0xFF3B82F6), size: 24),
+                                ),
                               ),
-                              boxShadow: [BoxShadow(color: Color(0x263B82F6), blurRadius: 10, offset: Offset(0, 4))],
-                            ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
-                                image: avatarUrl != null
-                                    ? DecorationImage(image: NetworkImage(avatarUrl), fit: BoxFit.cover)
-                                    : null,
-                              ),
-                              child: avatarUrl == null 
-                                  ? const Icon(Icons.person_rounded, color: Color(0xFF8B5CF6), size: 24)
-                                  : null,
-                            ),
+                              const SizedBox(height: 4),
+                              const Text('Profile', style: TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold)),
+                            ],
                           ),
                         ),
                       ],
@@ -490,6 +542,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         onPageChanged: (idx) => setState(() => _currentSlide = idx),
                         itemCount: _heroSlides.length,
                         itemBuilder: (context, index) {
+                          if (_heroSlides[index]['action'] == 'heart_checkup') {
+                            return GestureDetector(
+                              onTap: () => _showHeartCheckupDialog(context),
+                              child: Image.asset(
+                                'assets/heart_checkup_banner.png',
+                                fit: BoxFit.fill,
+                                width: double.infinity,
+                                height: double.infinity,
+                              ),
+                            );
+                          }
                           return Stack(
                             fit: StackFit.expand,
                             children: [
@@ -528,7 +591,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     const SizedBox(height: 16),
                                     ElevatedButton(
                                       onPressed: () {
-                                        // TODO: Add booking action
+                                        if (_heroSlides[index]['action'] == 'free_checkup') {
+                                          _showRegistrationDialog(context);
+                                        } else {
+                                          context.push('/doctors');
+                                        }
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.white,
@@ -539,7 +606,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                           borderRadius: BorderRadius.circular(20),
                                         ),
                                       ),
-                                      child: const Text('Book Now', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                                      child: Text(
+                                        _heroSlides[index]['action'] == 'free_checkup' ? 'Register Now' : 'Book Now', 
+                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -569,7 +639,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 20),
+
+              // ═══════════════════════════════════════
+              // DAILY VITALS & HEALTH TRACKER WIDGET
+              // ═══════════════════════════════════════
+              _buildDailyVitalsWidget(),
+
               const SizedBox(height: 24),
+
+
 
               // ═══════════════════════════════════════
               // UPCOMING APPOINTMENT
@@ -711,6 +790,89 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               const SizedBox(height: 24),
 
               // ═══════════════════════════════════════
+              // FREE HEALTH CHECKUP BANNER
+              // ═══════════════════════════════════════
+
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 6),
+                      )
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'LIMITED TIME',
+                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Free Health Checkup',
+                              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Register now for a complimentary full-body basic checkup.',
+                              style: TextStyle(color: Colors.white70, fontSize: 13),
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () => _showRegistrationDialog(context),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF2563EB),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text('Register Now', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            )
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 40),
+                      )
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // ═══════════════════════════════════════
               // QUICK ACTION GRID
               // ═══════════════════════════════════════
               Padding(
@@ -721,17 +883,127 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.35,
+                  childAspectRatio: 1.12,
                   children: [
-                    _buildActionItem(context, 'My Appointments', Icons.calendar_month, const Color(0xFFEEF2FF), const Color(0xFF4F46E5), () => context.go('/appointments')),
-                    _buildActionItem(context, 'Consult Online', Icons.video_camera_front, const Color(0xFFFEF2F2), const Color(0xFFEF4444), () => context.push('/doctors')),
-                    _buildActionItem(context, 'Wellness', Icons.article_rounded, const Color(0xFFF0FDF4), const Color(0xFF22C55E), () => context.go('/health_feed')),
+                    _buildActionItem(context, 'My Appointments', 'Schedule & History', Icons.calendar_month_rounded, [const Color(0xFF6366F1), const Color(0xFF4F46E5)], () => context.go('/appointments')),
+                    _buildActionItem(context, 'Consult Online', 'Instant Doctor Video', Icons.video_camera_front_rounded, [const Color(0xFFF43F5E), const Color(0xFFE11D48)], () => context.push('/doctors')),
+                    _buildActionItem(context, 'Wellness', 'Fitness & Tips', Icons.spa_rounded, [const Color(0xFF10B981), const Color(0xFF059669)], () => context.go('/health_feed')),
                     AppConfig.isPlayStoreMode
-                        ? _buildActionItem(context, 'Health Tips', Icons.tips_and_updates_rounded, const Color(0xFFFDF4FF), const Color(0xFFD946EF), () => context.go('/health_feed'))
-                        : _buildActionItem(context, 'Ask Medical AI', Icons.smart_toy_rounded, const Color(0xFFFDF4FF), const Color(0xFFD946EF), () => context.go('/ai_assistant')),
+                        ? _buildActionItem(context, 'Health Tips', 'Daily Advice', Icons.tips_and_updates_rounded, [const Color(0xFFA855F7), const Color(0xFF9333EA)], () => context.go('/health_feed'))
+                        : _buildActionItem(context, 'Ask Medical AI', '24/7 AI Assessment', Icons.smart_toy_rounded, [const Color(0xFFA855F7), const Color(0xFF9333EA)], () => context.go('/ai_assistant')),
+                    _buildActionItem(context, 'Buy Medicine', 'Fast Home Delivery', Icons.local_pharmacy_rounded, [const Color(0xFFF97316), const Color(0xFFEA580C)], () {
+                      context.push('/medicine');
+                    }),
+                    _buildActionItem(context, 'Blood Bank', 'Urgent Donors & Vaults', Icons.bloodtype_rounded, [const Color(0xFFEF4444), const Color(0xFFDC2626)], () {
+                      context.push('/blood_bank');
+                    }),
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
+
+              // ═══════════════════════════════════════
+              // MISSION100 CARE PLANS
+              // ═══════════════════════════════════════
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Healthcare Care Plans', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF111827))),
+                    Text(
+                      'Complete Protection',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 340,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  children: [
+                    _buildCarePlanCard(
+                      context: context,
+                      title: 'SILVER CARE PLAN',
+                      subtitle: 'Basic Preventive Healthcare',
+                      price: '₹2,999 / yr',
+                      perDayText: 'Only ₹8 / day',
+                      badgeText: 'PREVENTIVE CARE',
+                      primaryColor: const Color(0xFF475569),
+                      benefits: [
+                        '12 Online Doctor Consultations',
+                        'Full Body Health Checkup at Home',
+                        'Blood Sugar Test at Home',
+                        'Blood Pressure Monitoring',
+                        'Oxygen (SpO2) Monitoring',
+                      ],
+                      buttonText: 'Buy Silver Care',
+                    ),
+                    _buildCarePlanCard(
+                      context: context,
+                      title: 'GOLD CARE PLAN',
+                      subtitle: 'Complete Healthcare & Access',
+                      price: '₹4,999 / yr',
+                      perDayText: 'Only ₹14 / day',
+                      badgeText: 'MINIMAL CARE',
+                      primaryColor: const Color(0xFFD97706),
+                      benefits: [
+                        '12 Online Consultations / Year',
+                        '2 Home Doctor Visits / Year',
+                        'Full Body Checkup at Home',
+                        'Blood Sugar & BP Tests at Home',
+                        'Monthly Vitals & Follow-up',
+                      ],
+                      buttonText: 'Buy Gold Care',
+                    ),
+                    _buildCarePlanCard(
+                      context: context,
+                      title: 'PLATINUM CARE PLAN',
+                      subtitle: 'Complete Healthcare Premium',
+                      price: '₹9,999 / yr',
+                      perDayText: 'Just ₹833 / mo',
+                      badgeText: 'COMPLETE HEALTH',
+                      primaryColor: const Color(0xFF2563EB),
+                      isPopular: true,
+                      benefits: [
+                        '12 Online Consultations',
+                        '12 Home Doctor Visits (1/mo)',
+                        'Full Body Checkup & ECG Test',
+                        'Dietician & Fitness Consult',
+                        '24/7 Emergency Medical Support',
+                      ],
+                      buttonText: 'Buy Platinum Care',
+                    ),
+                    _buildCarePlanCard(
+                      context: context,
+                      title: 'PRO FITNESS PLAN',
+                      subtitle: 'Peak Fitness & Longevity',
+                      price: '₹19,999 / yr',
+                      perDayText: 'Just ₹1,667 / mo',
+                      badgeText: 'FITNESS ENTHUSIASTS',
+                      primaryColor: const Color(0xFF059669),
+                      benefits: [
+                        '12 Online Consultations',
+                        '12 Home Doctor Visits',
+                        'Full Body & ECG Heart Checkup',
+                        'Personalized Fitness Plan',
+                        'Dedicated Health Coordinator',
+                      ],
+                      buttonText: 'Buy Pro Fitness Care',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // ═══════════════════════════════════════
+              // CLINICAL FOCUS AREAS
+              // ═══════════════════════════════════════
+              _buildClinicalFocusAreas(context),
+
               const SizedBox(height: 24),
 
               // ═══════════════════════════════════════
@@ -783,29 +1055,98 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildActionItem(BuildContext context, String title, IconData iconData, Color bgColor, Color iconColor, VoidCallback onTap) {
+  Widget _buildActionItem(
+    BuildContext context, 
+    String title, 
+    String subtitle, 
+    IconData iconData, 
+    List<Color> gradientColors, 
+    VoidCallback onTap
+  ) {
+    final accentColor = gradientColors.first;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(22),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: [BoxShadow(color: iconColor.withOpacity(0.1), blurRadius: 12, offset: const Offset(0, 4))],
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: accentColor.withOpacity(0.18), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: accentColor.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: iconColor.withOpacity(0.15), blurRadius: 8, offset: const Offset(0, 4))]),
-              child: Icon(iconData, color: iconColor, size: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: gradientColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(iconData, color: Colors.white, size: 22),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: accentColor.withOpacity(0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.arrow_forward_rounded, color: accentColor, size: 12),
+                ),
+              ],
             ),
-            Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: const Color(0xFF111827).withOpacity(0.8), height: 1.1)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF0F172A),
+                    height: 1.1,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade500,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -966,5 +1307,806 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       );
+  }
+
+  Widget _buildCarePlanCard({
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required String price,
+    required String perDayText,
+    required String badgeText,
+    required Color primaryColor,
+    required List<String> benefits,
+    required String buttonText,
+    bool isPopular = false,
+  }) {
+    return Container(
+      width: 270,
+      margin: const EdgeInsets.only(right: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: primaryColor.withOpacity(isPopular ? 0.6 : 0.25), width: isPopular ? 2 : 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: primaryColor.withOpacity(isPopular ? 0.15 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: primaryColor.withOpacity(0.1),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(badgeText, style: TextStyle(color: primaryColor, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.5)),
+                if (isPopular)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: primaryColor, borderRadius: BorderRadius.circular(10)),
+                    child: const Text('MOST POPULAR', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: primaryColor)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: primaryColor.withOpacity(0.06), borderRadius: BorderRadius.circular(12)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(price, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: primaryColor)),
+                      Text(perDayText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor.withOpacity(0.8))),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ...benefits.map((b) => Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: primaryColor, size: 14),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                      ),
+                    ],
+                  ),
+                )),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          title: Text('Subscribe to $title', style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor)),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Plan Price: $price', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
+                              Text('Rate: $perDayText', style: const TextStyle(color: Colors.grey)),
+                              const SizedBox(height: 12),
+                              const Text('Includes complete preventive healthcare, doctor visits at home, lab tests, and 24/7 medical coordinator support.'),
+                              const SizedBox(height: 16),
+                              const Text('Call Support to Confirm:', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                              const Text('+91 9220620209', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal)),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                            ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('🎉 $title Subscription Request Sent! Our medical team will reach out shortly.')),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
+                              child: const Text('CONFIRM MEMBERSHIP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                    child: Text(buttonText, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDailyVitalsWidget() {
+    final double stepsProgress = (_steps / 10000).clamp(0.0, 1.0);
+    final int waterMl = _waterCups * 250;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.directions_run_rounded, color: Color(0xFF4F46E5), size: 20),
+                    SizedBox(width: 8),
+                    Text('Daily Health Activity', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+                  child: const Text('Today', style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold, fontSize: 11)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Item 1: Steps Goal Row (Interactive)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFF1F5F9)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.directions_walk_rounded, color: Color(0xFF16A34A), size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Steps Walked', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF1E293B))),
+                                Text('$_steps / 10,000', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF16A34A))),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: stepsProgress,
+                                minHeight: 6,
+                                backgroundColor: const Color(0xFFE2E8F0),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text('${(stepsProgress * 100).toInt()}% Goal • ~${(_steps * 0.04).toInt()} kcal', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.w600)),
+                                ),
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (context) {
+                                        final TextEditingController _stepsController = TextEditingController();
+                                        return AlertDialog(
+                                          title: const Text('Add Steps'),
+                                          content: TextField(
+                                            controller: _stepsController,
+                                            keyboardType: TextInputType.number,
+                                            decoration: const InputDecoration(
+                                              hintText: 'Enter number of steps',
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            ElevatedButton(
+                                              onPressed: () {
+                                                final int? newSteps = int.tryParse(_stepsController.text);
+                                                if (newSteps != null && newSteps > 0) {
+                                                  setState(() {
+                                                    _steps += newSteps;
+                                                  });
+                                                  Navigator.pop(context);
+                                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    SnackBar(content: Text('👟 Logged +$newSteps Steps! (Total: $_steps steps)')),
+                                                  );
+                                                } else {
+                                                  Navigator.pop(context);
+                                                }
+                                              },
+                                              child: const Text('Add'),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(8)),
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.add, color: Colors.white, size: 12),
+                                        SizedBox(width: 2),
+                                        Text('Add Steps', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Item 2: Water Tracker Card
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFDBEAFE)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.water_drop_rounded, color: Color(0xFF2563EB), size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Water Intake Tracker', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E40AF))),
+                        Text('$_waterCups / 8 Cups ($waterMl ml)', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF1E293B))),
+                      ],
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (_waterCups < 12) _waterCups++;
+                      });
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('💧 Added 1 Cup of Water! ($_waterCups/8 Cups total)')),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(color: const Color(0xFF2563EB), borderRadius: BorderRadius.circular(10)),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.add, color: Colors.white, size: 14),
+                          SizedBox(width: 4),
+                          Text('Add Cup', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showHeartCheckupDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Text('❤️ ', style: TextStyle(fontSize: 22)),
+            Text('Complete Heart Checkup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Prevent Heart Attack Before It Happens!', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFDC2626))),
+            SizedBox(height: 12),
+            Text('Package Includes:'),
+            SizedBox(height: 6),
+            Text('• Senior Doctor Consultation at Home'),
+            Text('• ECG Testing & Instant Reporting'),
+            Text('• Customized Diet & Lifestyle Guidance'),
+            SizedBox(height: 16),
+            Text('Call for Appointment:', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            Text('+91 9220620209', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.teal)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('🎉 Home Visit Request Submitted! Our cardiology team will call +91 9220620209 to confirm.')),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            child: const Text('BOOK HOME VISIT NOW', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRegistrationDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final emailController = TextEditingController();
+    final ageController = TextEditingController();
+    final dateController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Free Health Checkup', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Please fill out your details to register for the complimentary checkup.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Phone Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email Address',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ageController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Age',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.calendar_today_outlined),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        decoration: const InputDecoration(
+                          labelText: 'Gender',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.wc_outlined),
+                        ),
+                        items: ['Male', 'Female', 'Other'].map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: (_) {},
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: dateController,
+                  decoration: const InputDecoration(
+                    labelText: 'Preferred Date (Optional)',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.date_range_outlined),
+                    hintText: 'e.g. Tomorrow, Next Week',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Registration submitted! Our team will contact you soon.'),
+                    backgroundColor: Color(0xFF10B981),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2563EB),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Submit Registration'),
+            ),
+          ],
+        );
+      }
+    );
+  }
+
+  Widget _buildClinicalFocusAreas(BuildContext context) {
+    final areas = [
+      {'icon': '❤️', 'title': 'Heart Attack Prevention', 'desc': 'Prioritizing cardiac safety through advanced ECG analysis and risk assessment.'},
+      {'icon': '🧠', 'title': 'Mental Health Stress', 'desc': 'Holistic support for stress and happiness measurement to ensure peace of mind.'},
+      {'icon': '🦴', 'title': 'Body & Bone Strength', 'desc': 'Monitoring bone measurement and body strength to maintain mobility into old age.'},
+      {'icon': '⏳', 'title': 'Anti-Aging Science', 'desc': 'Utilizing preventive healthcare and death prediction modeling to extend your healthy years.'},
+      {'icon': '🧘', 'title': 'Yoga & Ayurveda', 'desc': 'Blending ancient wellness practices with modern medicine for a complete health ecosystem.'},
+      {'icon': '🧍', 'title': 'Body Preservation', 'desc': 'Preserving body health just before end-of-life stages to ensure maximum longevity.'},
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Clinical Focus Areas',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF111827)),
+          ),
+          const SizedBox(height: 16),
+          GridView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 0.55,
+            ),
+            itemCount: areas.length,
+            itemBuilder: (context, index) {
+              final area = areas[index];
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFDCFCE7), width: 1.5),
+                  boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4))],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Color(0x0D000000), blurRadius: 6, offset: Offset(0, 2))],
+                      ),
+                      child: Text(area['icon']!, style: const TextStyle(fontSize: 26)),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      area['title']!,
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF065F46), height: 1.2),
+                    ),
+                    const SizedBox(height: 6),
+                    Expanded(
+                      child: Text(
+                        area['desc']!,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Column(
+                      children: [
+                        SizedBox(
+                          height: 36,
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: () => _showFocusAreaDetailsDialog(context, area['title']!, area['desc']!, area['icon']!),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFF10B981), width: 1.5),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Text('Read More', style: TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 36,
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => _showHealthCheckupBookingForm(context, area['title']!),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              elevation: 2,
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Text('Book Checkup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showFocusAreaDetailsDialog(BuildContext context, String title, String desc, String icon) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          contentPadding: const EdgeInsets.all(24),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(icon, style: const TextStyle(fontSize: 48)),
+              const SizedBox(height: 16),
+              Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF065F46)), textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              Text(desc, style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.5), textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showHealthCheckupBookingForm(BuildContext context, String focusAreaTitle) {
+    final dateController = TextEditingController();
+    final symptomsController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            bool isBooking = false;
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                top: 32,
+                left: 24,
+                right: 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Book Health Checkup', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111827))),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8)),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text('For: $focusAreaTitle', style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold, fontSize: 13)),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text('Preferred Date', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: dateController,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Tomorrow, This Weekend',
+                      prefixIcon: const Icon(Icons.calendar_month_rounded, color: Color(0xFF10B981)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Symptoms or Notes (Optional)', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: symptomsController,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      hintText: 'Any specific health concerns?',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: isBooking ? null : () async {
+                        if (dateController.text.trim().isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a preferred date')));
+                          return;
+                        }
+
+                        setModalState(() => isBooking = true);
+
+                        try {
+                          await ApiClient().dio.post(
+                            '/health/checkups',
+                            data: {
+                              'focusArea': focusAreaTitle,
+                              'preferredDate': dateController.text.trim(),
+                              'symptoms': symptomsController.text.trim(),
+                            },
+                          );
+                          
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded, color: Colors.white),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: Text('Checkup for $focusAreaTitle booked successfully!', style: const TextStyle(fontWeight: FontWeight.bold))),
+                                  ],
+                                ),
+                                backgroundColor: const Color(0xFF10B981),
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            setModalState(() => isBooking = false);
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to book checkup. Please try again.'), backgroundColor: Colors.red));
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      child: isBooking 
+                          ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : const Text('Confirm Booking', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }

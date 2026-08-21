@@ -42,7 +42,24 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 // ─── CORS ───
 app.use(cors({
-  origin: isDev ? true : [env.webUrl, env.doctorUrl, env.adminUrl, 'http://localhost:8081'],
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, etc.)
+    if (!origin) return callback(null, true);
+    const allowedOrigins = [
+      env.webUrl,
+      env.doctorUrl,
+      env.adminUrl,
+      // Flutter web on localhost (any port)
+      /^http:\/\/localhost:\d+$/,
+      /^http:\/\/127\.0\.0\.1:\d+$/,
+      // Android emulator
+      'http://10.0.2.2:4000',
+    ];
+    const isAllowed = allowedOrigins.some(o =>
+      typeof o === 'string' ? o === origin : o.test(origin)
+    );
+    callback(null, isAllowed ? origin : false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],

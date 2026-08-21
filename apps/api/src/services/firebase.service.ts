@@ -6,6 +6,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 import type { Message, MulticastMessage } from 'firebase-admin/messaging';
+import { getAuth } from 'firebase-admin/auth';
 import { env } from '../config';
 import logger from '../config/logger';
 import { User } from '../models';
@@ -274,4 +275,19 @@ export async function cleanupInvalidTokens(userIds: string[]): Promise<void> {
         { $unset: { fcmToken: '' } }
     );
     logger.info(`🧹 Cleaned up FCM tokens for ${userIds.length} users`);
+}
+
+// ─── Verify Firebase Auth Token (Phone) ───
+export async function verifyFirebaseAuthToken(idToken: string) {
+    if (!firebaseInitialized && !initializeFirebase()) {
+        throw new Error('Firebase Admin SDK not initialized');
+    }
+    
+    try {
+        const decodedToken = await getAuth().verifyIdToken(idToken);
+        return decodedToken;
+    } catch (error: any) {
+        logger.error('❌ Error verifying Firebase auth token:', error.message);
+        throw error;
+    }
 }

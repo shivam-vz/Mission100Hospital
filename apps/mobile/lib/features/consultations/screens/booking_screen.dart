@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
-import 'dart:js' if (dart.library.io) 'razorpay_stub.dart' as js;
+import 'razorpay_native_stub.dart'
+    if (dart.library.js) 'razorpay_web.dart' as razorpay_web;
+import 'package:razorpay_flutter/razorpay_flutter.dart'
+    if (dart.library.js) 'razorpay_stub.dart';
 
 class BookingScreen extends StatefulWidget {
   final String doctorId;
@@ -29,6 +32,11 @@ class _BookingScreenState extends State<BookingScreen> {
   List<dynamic> _slotData = [];
   String? _createdApptId;
 
+  // ── Razorpay native SDK ──
+  Razorpay? _razorpay;
+  String? _pendingApptId;
+  String? _pendingOrderId;
+
   // ── Home address fields ──
   final _streetCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
@@ -42,7 +50,52 @@ class _BookingScreenState extends State<BookingScreen> {
   double? _lng;
 
   @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+    }
+  }
+
+  void _onPaymentSuccess(PaymentSuccessResponse response) async {
+    try {
+      final verifyRes = await api.post('/payments/verify', data: {
+        'appointmentId': _pendingApptId,
+        'razorpayOrderId': response.orderId ?? _pendingOrderId,
+        'razorpayPaymentId': response.paymentId,
+        'razorpaySignature': response.signature,
+      });
+      if (verifyRes.data['success'] == true) {
+        if (mounted) setState(() => _step = 5);
+      } else {
+        _showSnack('Payment verification failed. Please contact support.');
+      }
+    } catch (e) {
+      _showSnack('Verification error: ${e.toString()}');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _onPaymentError(PaymentFailureResponse response) {
+    if (mounted) {
+      setState(() => _loading = false);
+      _showSnack('Payment failed: ${response.message ?? 'Unknown error'}');
+    }
+  }
+
+  void _onExternalWallet(ExternalWalletResponse response) {
+    if (mounted) {
+      _showSnack('External wallet selected: ${response.walletName}');
+    }
+  }
+
+  @override
   void dispose() {
+    _razorpay?.clear();
     _streetCtrl.dispose();
     _cityCtrl.dispose();
     _stateCtrl.dispose();
@@ -230,7 +283,9 @@ class _BookingScreenState extends State<BookingScreen> {
         _createdApptId = newApptId; // Store it so we don't recreate on payment retry
       }
 
-      final fee = widget.doctor?['consultationFee'] ?? 500;
+      final fee = _consultationType == 'ONLINE' 
+          ? (widget.doctor?['onlineConsultationFee'] ?? 499) 
+          : (widget.doctor?['consultationFee'] ?? 999);
 
       final orderRes = await api.post('/payments/create-order', data: {
         'appointmentId': newApptId,
@@ -242,10 +297,10 @@ class _BookingScreenState extends State<BookingScreen> {
       }
 
       final orderId = orderRes.data['data']['razorpayOrderId'] ?? orderRes.data['data']['orderId'];
-      final keyId = orderRes.data['data']['keyId'] ?? 'rzp_test_T79BiFTClcQxtH';
+      final keyId = orderRes.data['data']['keyId'] ?? 'rzp_live_T4v3QB7PdhCdqD';
 
       if (kIsWeb) {
-        final options = {
+        final webOptions = {
           'key': keyId,
           'amount': (fee * 100).toString(),
           'currency': 'INR',
@@ -253,21 +308,21 @@ class _BookingScreenState extends State<BookingScreen> {
           'description': 'Consultation with ${widget.name}',
           'order_id': orderId,
           'prefill': {
-            'email': 'patient@mission100.health',
-            'contact': '9999999999'
+            'email': '',
+            'contact': ''
           },
           'theme': {
             'color': '#0D9488'
           }
         };
 
-        js.context.callMethod('openRazorpayCheckout', [
-          js.JsObject.jsify(options),
-          (paymentId, orderId, signature) async {
+        razorpay_web.openRazorpayWeb(
+          options: webOptions,
+          onSuccess: (paymentId, webOrderId, signature) async {
             try {
               final verifyRes = await api.post('/payments/verify', data: {
                 'appointmentId': newApptId,
-                'razorpayOrderId': orderId,
+                'razorpayOrderId': webOrderId,
                 'razorpayPaymentId': paymentId,
                 'razorpaySignature': signature,
               });
@@ -282,21 +337,37 @@ class _BookingScreenState extends State<BookingScreen> {
               if (mounted) setState(() => _loading = false);
             }
           },
-          (reason) {
+          onFailure: (reason) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment cancelled or failed')));
               setState(() => _loading = false);
             }
-          }
-        ]);
+          },
+        );
       } else {
-        await api.post('/payments/verify', data: {
-          'appointmentId': newApptId,
-          'razorpayOrderId': orderId,
-          'razorpayPaymentId': 'pay_test_${DateTime.now().millisecondsSinceEpoch}',
-          'razorpaySignature': 'test_signature_demo',
-        });
-        if (mounted) setState(() => _step = 5);
+        // ── Native Android/iOS: use Razorpay Flutter SDK ──
+        _pendingApptId = newApptId;
+        _pendingOrderId = orderId;
+
+        final options = {
+          'key': keyId,
+          'amount': (fee * 100),
+          'currency': 'INR',
+          'name': 'Mission100 Hospital',
+          'description': 'Consultation with ${widget.name}',
+          'order_id': orderId,
+          'prefill': {
+            'email': '',
+            'contact': '',
+          },
+          'theme': {
+            'color': '#0D9488',
+          },
+        };
+
+        _razorpay!.open(options);
+        // Payment result handled by _onPaymentSuccess / _onPaymentError callbacks
+        return; // Don't set _loading=false here; callbacks will do it
       }
     } catch (e) {
       if (widget.doctorId.startsWith('static-')) {
@@ -460,7 +531,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                         Text(widget.specialty, style: const TextStyle(color: Colors.grey)),
                         const SizedBox(height: 4),
-                        Text('₹${widget.doctor?['consultationFee'] ?? 500} consultation', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('₹${_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999)} consultation', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -670,7 +741,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [const Text('Consultation Fee', style: TextStyle(color: Colors.grey)), Text('₹${widget.doctor?["consultationFee"] ?? 500}', style: const TextStyle(fontWeight: FontWeight.bold))],
+                      children: [const Text('Consultation Fee', style: TextStyle(color: Colors.grey)), Text('₹${_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999)}', style: const TextStyle(fontWeight: FontWeight.bold))],
                     ),
                     const SizedBox(height: 12),
                     const Row(
@@ -682,7 +753,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [const Text('Total Amount', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('₹${(widget.doctor?["consultationFee"] ?? 500) + 20}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 20))],
+                      children: [const Text('Total Amount', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('₹${(_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999)) + 20}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 20))],
                     ),
                   ],
                 ),

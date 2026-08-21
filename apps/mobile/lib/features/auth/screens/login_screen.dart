@@ -17,10 +17,30 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _emailController = TextEditingController(text: 'patient@mission100.health');
-  final _passwordController = TextEditingController(text: 'Mission100@2025');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _showPassword = false;
+  bool _googleInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initGoogleSignIn();
+  }
+
+  Future<void> _initGoogleSignIn() async {
+    if (!kIsWeb) {
+      try {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: '957311456652-je3042iu1bjbove3m8ee7j86lh8tnkj7.apps.googleusercontent.com',
+        );
+        _googleInitialized = true;
+      } catch (e) {
+        debugPrint('Google Sign-In init error: $e');
+      }
+    }
+  }
 
   Future<void> _handleLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
@@ -33,7 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       final response = await api.post('/auth/login', data: {
-        'email': _emailController.text,
+        'email': _emailController.text.trim(),
         'password': _passwordController.text,
       });
 
@@ -43,8 +63,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final refreshToken = data['refreshToken'];
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('accessToken', accessToken);
-        await prefs.setString('refreshToken', refreshToken);
+        await Future.wait([
+          prefs.setString('accessToken', accessToken),
+          prefs.setString('refreshToken', refreshToken),
+        ]);
 
         ref.read(authProvider.notifier).setAuth(data['user'], accessToken);
 
@@ -89,45 +111,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       String? idToken;
 
       if (kIsWeb) {
-        // Use Firebase Auth with Google Provider — works on web without extra client ID setup
         final GoogleAuthProvider googleProvider = GoogleAuthProvider();
         googleProvider.addScope('email');
         googleProvider.addScope('profile');
 
-        final UserCredential userCredential =
-            await FirebaseAuth.instance.signInWithPopup(googleProvider);
-
-        // Get the Google ID token from the credential
+        final UserCredential userCredential = await FirebaseAuth.instance.signInWithPopup(googleProvider);
         idToken = await userCredential.user?.getIdToken();
       } else {
-        // Native Android / iOS Google Sign-In
-        final GoogleSignIn googleSignIn = GoogleSignIn(
-          scopes: ['email', 'profile'],
-        );
-        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+        // Wait for initialization if it hasn't finished yet
+        if (!_googleInitialized) {
+          await _initGoogleSignIn();
+        }
+
+        // Try to authenticate immediately to avoid network delays
+        GoogleSignInAccount? googleUser;
+        try {
+          googleUser = await GoogleSignIn.instance.authenticate();
+        } catch (e) {
+          final errorStr = e.toString();
+          // If we hit Error 16 (Account reauth failed) due to a stale token, clear and retry
+          if (errorStr.contains('reauth failed') || errorStr.contains('16')) {
+            await GoogleSignIn.instance.signOut();
+            googleUser = await GoogleSignIn.instance.authenticate();
+          } else {
+            rethrow;
+          }
+        }
+        
         if (googleUser == null) {
-          // User cancelled the sign-in flow
           setState(() => _isLoading = false);
           return;
         }
 
-        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-        final AuthCredential credential = GoogleAuthProvider.credential(
-          accessToken: googleAuth.accessToken,
-          idToken: googleAuth.idToken,
-        );
-
-        final UserCredential userCredential =
-            await FirebaseAuth.instance.signInWithCredential(credential);
-
-        idToken = await userCredential.user?.getIdToken();
+        // authentication is a sync getter, not a Future
+        final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+        idToken = googleAuth.idToken;
       }
 
       if (idToken == null) {
-        throw Exception('Failed to retrieve token from Google/Firebase.');
+        throw Exception('Failed to retrieve ID token from Google.');
       }
 
-      // Send the token to your backend
       final response = await api.post(
         '/auth/google',
         data: {'credential': idToken},
@@ -148,14 +172,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           context.go('/dashboard');
         }
       } else {
-        throw Exception(response.data['error'] ?? 'Google Login failed');
+        throw Exception('Backend Error: ${response.data['error'] ?? 'Google Login failed'}');
+      }
+    } on GoogleSignInException catch (e) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Google Sign-In Failed'),
+            content: Text('Code: ${e.code}\n\nDetails: ${e.description ?? "No details"}\n\n${e.details ?? ""}'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))
+            ],
+          ),
+        );
+      }
+    } on DioException catch (e) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Server Error'),
+            content: Text('Could not connect to server.\n\n${e.message ?? e.toString()}'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))
+            ],
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade800,
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Sign In Failed'),
+            content: Text(e.toString()),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))
+            ],
           ),
         );
       }
@@ -393,9 +447,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Image.asset('assets/google-icon.png', width: 20, height: 20, errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata)),
                         const SizedBox(width: 10),
                         Flexible(
-                          child: const Text(
-                            'Continue with Google',
-                            style: TextStyle(
+                          child: Text(
+                            _isLoading ? 'Please wait...' : 'Continue with Google',
+                            style: const TextStyle(
                               color: Color(0xFF374151),
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -412,7 +466,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // Phone Button
                   OutlinedButton(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Coming Soon')));
+                      context.push('/phone-login');
                     },
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 54),
