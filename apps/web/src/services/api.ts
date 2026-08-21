@@ -4,8 +4,9 @@
 
 const getApiBase = () => {
   if (typeof window !== 'undefined') {
+    // Production: Admin panel on Render, API on Hostinger
     if (window.location.hostname.includes('onrender.com')) {
-      return 'https://mission100-api.onrender.com/api';
+      return 'https://ivory-mongoose-548300.hostingersite.com/api';
     }
   }
   return (import.meta as any).env?.VITE_API_URL || '/api';

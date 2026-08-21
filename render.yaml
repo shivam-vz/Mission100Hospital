@@ -1,23 +1,7 @@
 services:
   # ──────────────────────────────────────────────────────────
-  # 1. Backend API (Node.js Web Service)
-  # ──────────────────────────────────────────────────────────
-  - type: web
-    name: mission100-api
-    runtime: node
-    plan: free
-    buildCommand: pnpm install --prod=false && pnpm --filter @mission100/api build
-    startCommand: pnpm --filter @mission100/api start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: "10000"
-      - key: MONGODB_URI
-        sync: false
-
-  # ──────────────────────────────────────────────────────────
-  # 2. Frontend Admin Panel (Static Site)
+  # Frontend Admin Panel (Static Site on Render)
+  # Backend API is hosted on Hostinger separately
   # ──────────────────────────────────────────────────────────
   - type: web
     name: mission100-admin
