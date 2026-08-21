@@ -26,5 +26,8 @@ services:
     staticPublishPath: ./apps/admin/dist
     routes:
       - type: rewrite
+        source: /api/*
+        destination: https://mission100-api.onrender.com/api/*
+      - type: rewrite
         source: /*
         destination: /index.html

@@ -33,6 +33,9 @@ function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const login = useCallback(async (email: string, password: string) => {
     const r = await api.login(email, password);
+    if (!r?.data?.user) {
+      throw new Error(r?.error || r?.message || 'Unable to connect to backend server. Please verify the API is running and MONGODB_URI is configured.');
+    }
     if (r.data.user.role !== 'ADMIN' && r.data.user.role !== 'SUPER_ADMIN') throw new Error('Admin access required.');
     localStorage.setItem('accessToken', r.data.accessToken); localStorage.setItem('refreshToken', r.data.refreshToken); localStorage.setItem('user', JSON.stringify(r.data.user));
     setUser(r.data.user);
