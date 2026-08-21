@@ -1,35 +1,29 @@
 services:
   # ──────────────────────────────────────────────────────────
-  # 1. Backend API (Node.js Web Service)
+  # Backend API (Node.js Web Service)
   # ──────────────────────────────────────────────────────────
   - type: web
     name: mission100-api
     env: node
     plan: free
-    # Runs install at root, then builds the API package
     buildCommand: pnpm install && pnpm --filter @mission100/api build
-    # Starts the API server
     startCommand: pnpm --filter @mission100/api start
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: "10000"
-      # The actual database URL should be securely added in the Render Dashboard
       - key: MONGODB_URI
         sync: false
 
+staticSites:
   # ──────────────────────────────────────────────────────────
-  # 2. Frontend Admin Panel (Static Site)
+  # Frontend Admin Panel (Static Site)
   # ──────────────────────────────────────────────────────────
-  - type: static_site
-    name: mission100-admin
+  - name: mission100-admin
     plan: free
-    # Runs install at root, then builds the Admin React app
     buildCommand: pnpm install && pnpm --filter @mission100/admin build
-    # Tells Render where to find the compiled static files
     staticPublishPath: ./apps/admin/dist
-    # Ensures React Router handles all URLs correctly
     routes:
       - type: rewrite
         source: /*
