@@ -68,15 +68,20 @@ router.get('/goals', authenticate, async (req: Request, res: Response, next: Nex
 // ─── Book Health Checkup ───
 router.post('/checkups', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { focusArea, preferredDate, symptoms } = req.body;
+    const { focusArea, preferredDate, symptoms, patientName, phone, dob, gender, address } = req.body;
     
-    if (!focusArea || !preferredDate) {
-      res.status(400).json({ success: false, error: 'Focus area and preferred date are required' });
+    if (!focusArea || !preferredDate || !patientName || !phone || !dob || !address) {
+      res.status(400).json({ success: false, error: 'Missing required patient details or booking info' });
       return;
     }
 
     const checkup = await HealthCheckup.create({
       user: req.user!.id,
+      patientName,
+      phone,
+      dob,
+      gender,
+      address,
       focusArea,
       preferredDate,
       symptoms

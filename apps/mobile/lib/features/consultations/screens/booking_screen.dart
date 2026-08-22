@@ -31,6 +31,7 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _slotsLoading = false;
   List<dynamic> _slotData = [];
   String? _createdApptId;
+  final List<Map<String, String>> _customDates = [];
 
   // ── Razorpay native SDK ──
   Razorpay? _razorpay;
@@ -467,7 +468,7 @@ class _BookingScreenState extends State<BookingScreen> {
       );
     }
 
-    final dates = _generateDates();
+    final dates = [..._generateDates(), ..._customDates];
     final availableSlots = _slotData.where((s) => s['available'] == true).toList();
 
     return Scaffold(
@@ -626,25 +627,78 @@ class _BookingScreenState extends State<BookingScreen> {
               const SizedBox(height: 16),
               Wrap(
                 spacing: 12, runSpacing: 12,
-                children: dates.map((date) {
-                  final isSelected = _selectedDate == date['value'];
-                  return InkWell(
-                    onTap: () {
-                      setState(() => _selectedDate = date['value']);
-                      _fetchSlots(date['value']!);
+                children: [
+                  ...dates.map((date) {
+                    final isSelected = _selectedDate == date['value'];
+                    return InkWell(
+                      onTap: () {
+                        setState(() => _selectedDate = date['value']);
+                        _fetchSlots(date['value']!);
+                      },
+                      child: Container(
+                        width: (MediaQuery.of(context).size.width - 60) / 2,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          color: isSelected ? Colors.teal : Colors.white,
+                          border: Border.all(color: isSelected ? Colors.teal : Colors.grey[300]!, width: 2),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Center(child: Text(date['label']!, textAlign: TextAlign.center, style: TextStyle(color: isSelected ? Colors.white : Colors.grey[700], fontWeight: FontWeight.bold))),
+                      ),
+                    );
+                  }),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now().add(const Duration(days: 7)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: const ColorScheme.light(
+                                primary: Colors.teal,
+                                onPrimary: Colors.white,
+                                onSurface: Colors.black,
+                              ),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (picked != null) {
+                        final formattedDate = "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+                        final months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                        final label = "${months[picked.month]} ${picked.day}\n${picked.year}";
+                        setState(() {
+                          if (!dates.any((d) => d['value'] == formattedDate)) {
+                            _customDates.add({'label': label, 'value': formattedDate});
+                          }
+                          _selectedDate = formattedDate;
+                        });
+                        _fetchSlots(formattedDate);
+                      }
                     },
                     child: Container(
                       width: (MediaQuery.of(context).size.width - 60) / 2,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.teal : Colors.white,
-                        border: Border.all(color: isSelected ? Colors.teal : Colors.grey[300]!, width: 2),
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey[300]!, width: 2),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Center(child: Text(date['label']!, style: TextStyle(color: isSelected ? Colors.white : Colors.grey[700], fontWeight: FontWeight.bold))),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.calendar_month, color: Colors.teal[700], size: 18),
+                          const SizedBox(width: 4),
+                          Text('Pick Date', style: TextStyle(color: Colors.teal[800], fontWeight: FontWeight.bold)),
+                        ],
+                      ),
                     ),
-                  );
-                }).toList(),
+                  ),
+                ],
               ),
               const SizedBox(height: 32),
               SizedBox(
@@ -743,17 +797,12 @@ class _BookingScreenState extends State<BookingScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [const Text('Consultation Fee', style: TextStyle(color: Colors.grey)), Text('₹${_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999)}', style: const TextStyle(fontWeight: FontWeight.bold))],
                     ),
-                    const SizedBox(height: 12),
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [Text('Platform Fee', style: TextStyle(color: Colors.grey)), Text('₹20', style: TextStyle(fontWeight: FontWeight.bold))],
-                    ),
                     const SizedBox(height: 16),
                     const Divider(),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [const Text('Total Amount', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('₹${(_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999)) + 20}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 20))],
+                      children: [const Text('Total Amount', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('₹${(_consultationType == 'ONLINE' ? (widget.doctor?['onlineConsultationFee'] ?? 499) : (widget.doctor?['consultationFee'] ?? 999))}', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w900, fontSize: 20))],
                     ),
                   ],
                 ),

@@ -2,6 +2,11 @@ import { Schema, model } from 'mongoose';
 
 const HealthCheckupSchema = new Schema({
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    patientName: { type: String, required: true },
+    phone: { type: String, required: true },
+    dob: { type: String, required: true },
+    gender: { type: String, enum: ['Male', 'Female', 'Other'] },
+    address: { type: String, required: true },
     focusArea: { type: String, required: true },
     preferredDate: { type: String, required: true },
     symptoms: { type: String },

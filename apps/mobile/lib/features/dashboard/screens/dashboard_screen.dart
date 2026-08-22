@@ -1788,11 +1788,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: dateController,
+                  readOnly: true,
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (picked != null) {
+                      dateController.text = "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
+                    }
+                  },
                   decoration: const InputDecoration(
                     labelText: 'Preferred Date (Optional)',
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.date_range_outlined),
-                    hintText: 'e.g. Tomorrow, Next Week',
+                    hintText: 'Select a Date',
                   ),
                 ),
               ],
@@ -2024,8 +2036,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: dateController,
+                    readOnly: true,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        dateController.text = "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
+                      }
+                    },
                     decoration: InputDecoration(
-                      hintText: 'e.g. Tomorrow, This Weekend',
+                      hintText: 'Select a Date',
                       prefixIcon: const Icon(Icons.calendar_month_rounded, color: Color(0xFF10B981)),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
