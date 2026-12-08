@@ -1,5 +1,6 @@
 {
   "name": "@mission100/config",
   "version": "1.0.0",
-  "private": true
+  "private": true,
+  "description": "Shared TypeScript base configuration for Mission100 monorepo"
 }

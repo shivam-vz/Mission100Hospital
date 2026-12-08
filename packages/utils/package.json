@@ -2,6 +2,7 @@
   "name": "@mission100/utils",
   "version": "1.0.0",
   "private": true,
+  "description": "Shared utility functions for Mission100",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

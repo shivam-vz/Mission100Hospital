@@ -3,8 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "description": "Mission100 — AI-Powered Preventive Healthcare Platform",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shivam-vz/Mission100Hospital.git"
+  },
   "scripts": {
     "dev": "turbo dev",
+    "dev:api": "pnpm --filter @mission100/api dev",
+    "dev:web": "pnpm --filter @mission100/web dev",
+    "dev:doctor": "pnpm --filter @mission100/doctor dev",
+    "dev:admin": "pnpm --filter @mission100/admin dev",
     "build": "turbo build",
     "lint": "turbo lint",
     "type-check": "turbo type-check",
@@ -15,6 +23,7 @@
     "db:studio": "pnpm --filter @mission100/api prisma studio",
     "build:api": "pnpm --filter @mission100/api build",
     "start:api": "pnpm --filter @mission100/api start",
+    "seed:api": "pnpm --filter @mission100/api seed",
     "clean": "turbo clean && rm -rf node_modules"
   },
   "engines": {

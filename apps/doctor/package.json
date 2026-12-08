@@ -2,6 +2,7 @@
   "name": "@mission100/doctor",
   "version": "1.0.0",
   "private": true,
+  "description": "Mission100 React + Vite doctor consultation portal",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",

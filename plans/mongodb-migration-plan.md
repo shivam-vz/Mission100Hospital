@@ -2,7 +2,7 @@
 
 > **Version**: 1.0  
 > **Date**: 2025-06-08  
-> **Status**: Planning  
+> **Status**: Implemented (MongoDB + Mongoose active in `apps/api`)  
 > **Scope**: Migrate from PostgreSQL + Prisma to MongoDB Atlas + Mongoose
 
 ---

@@ -2,6 +2,7 @@
   "name": "@mission100/admin",
   "version": "1.0.0",
   "private": true,
+  "description": "Mission100 React + Vite admin management dashboard",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5175",

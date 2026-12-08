@@ -2,6 +2,7 @@
   "name": "@mission100/api",
   "version": "1.0.0",
   "private": true,
+  "description": "Mission100 Express.js + TypeScript + Mongoose backend REST API",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",

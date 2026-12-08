@@ -1,9 +1,9 @@
 # Mission100 — Architecture Design Document
 
-> **Version**: 1.0  
-> **Last Updated**: 2025-06-08  
-> **Status**: Planning  
-> **Migration Target**: PostgreSQL + Prisma → MongoDB Atlas + Mongoose
+> **Version**: 1.1  
+> **Last Updated**: 2026-12-08  
+> **Status**: Active (MongoDB Atlas + Mongoose live in `apps/api`; mobile app implemented in Flutter `apps/mobile` v2.1.0+11)  
+> **Migration Target**: PostgreSQL + Prisma → MongoDB Atlas + Mongoose (Completed)
 
 ---
 
