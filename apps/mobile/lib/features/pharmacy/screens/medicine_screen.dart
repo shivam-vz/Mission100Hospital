@@ -373,9 +373,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  setState(() => _cart.clear());
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('🎉 Order placed successfully! Medicines will be delivered in 30 mins.')),
+                    const SnackBar(content: Text('Medicine currently not available.'), backgroundColor: Colors.red),
                   );
                 },
                 style: ElevatedButton.styleFrom(

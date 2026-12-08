@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../../core/network/api_client.dart';
 import 'sos_confirm_dialog.dart';
 import 'sos_sms_dialog.dart';
 
-class SOSBottomSheet extends StatelessWidget {
+class SOSBottomSheet extends ConsumerWidget {
   const SOSBottomSheet({super.key});
 
   void _showConfirmDialog(
@@ -40,8 +44,7 @@ class SOSBottomSheet extends StatelessWidget {
     );
   }
 
-  void _executeAction(BuildContext context, String actionId) async {
-    Navigator.pop(context); // Close bottom sheet
+  void _executeAction(BuildContext context, WidgetRef ref, String actionId) async {
     switch (actionId) {
       case 'ambulance':
         _showConfirmDialog(
@@ -53,6 +56,7 @@ class SOSBottomSheet extends StatelessWidget {
           number: '108',
           showSmsPrompt: true,
           onConfirm: () async {
+            Navigator.pop(context);
             final uri = Uri(scheme: 'tel', path: '108');
             if (await canLaunchUrl(uri)) await launchUrl(uri);
           },
@@ -67,6 +71,7 @@ class SOSBottomSheet extends StatelessWidget {
           message: 'Open Google Maps to find hospitals near your current location.',
           showSmsPrompt: true,
           onConfirm: () async {
+            Navigator.pop(context);
             final uri = Uri.parse('https://www.google.com/maps/search/hospitals+near+me');
             if (await canLaunchUrl(uri)) {
               await launchUrl(uri, webOnlyWindowName: '_blank');
@@ -83,6 +88,7 @@ class SOSBottomSheet extends StatelessWidget {
           message: 'Open quick first aid instructions for common medical emergencies.',
           showSmsPrompt: false,
           onConfirm: () async {
+            Navigator.pop(context);
             final uri = Uri.parse('https://www.redcross.org/take-a-class/first-aid/first-aid-steps');
             if (await canLaunchUrl(uri)) {
               await launchUrl(uri, webOnlyWindowName: '_blank');
@@ -99,7 +105,8 @@ class SOSBottomSheet extends StatelessWidget {
           message: 'Request an urgent doctor appointment. You will be redirected to book immediately.',
           showSmsPrompt: true,
           onConfirm: () {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Redirecting to Appointments...')));
+            Navigator.pop(context); // Close the SOS sheet
+            GoRouter.of(context).push('/doctors');
           },
         );
         break;
@@ -107,28 +114,51 @@ class SOSBottomSheet extends StatelessWidget {
         showDialog(
           context: context,
           builder: (ctx) => SOSSMSDialog(
-            onDone: () => Navigator.pop(ctx),
+            onDone: () {
+              Navigator.pop(ctx); // Close dialog
+              Navigator.pop(context); // Close bottom sheet
+            },
           ),
         );
         break;
       case 'emergency-contact':
-        _showConfirmDialog(
-          context,
-          actionId: actionId,
-          icon: '📞',
-          title: 'Call Emergency Contact',
-          message: 'Call your saved emergency contact. Make sure they are available to assist you.',
-          showSmsPrompt: true,
-          onConfirm: () {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No emergency contact configured yet.')));
-          },
-        );
+        final userState = ref.read(authProvider);
+        final profile = userState.user?['profile'] as Map?;
+        final emergencyPhone = profile?['emergencyPhone'] as String?;
+
+        if (emergencyPhone == null || emergencyPhone.trim().isEmpty) {
+          showDialog(
+            context: context,
+            builder: (ctx) => SOSAddEmergencyContactDialog(
+              onSaved: (phone) async {
+                Navigator.pop(context); // Close bottom sheet after saving
+                final uri = Uri(scheme: 'tel', path: phone);
+                if (await canLaunchUrl(uri)) await launchUrl(uri);
+              },
+            ),
+          );
+        } else {
+          _showConfirmDialog(
+            context,
+            actionId: actionId,
+            icon: '📞',
+            title: 'Call Emergency Contact',
+            message: 'Call your saved emergency contact. Make sure they are available to assist you.',
+            number: emergencyPhone,
+            showSmsPrompt: true,
+            onConfirm: () async {
+              Navigator.pop(context);
+              final uri = Uri(scheme: 'tel', path: emergencyPhone);
+              if (await canLaunchUrl(uri)) await launchUrl(uri);
+            },
+          );
+        }
         break;
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final actions = [
       {'id': 'ambulance', 'icon': '🚑', 'label': 'Call Ambulance', 'desc': 'Dial 108 for emergency medical services', 'color': const Color(0xFFDC2626), 'bg': const Color(0xFFFEF2F2)},
       {'id': 'hospital', 'icon': '🏥', 'label': 'Find Nearest Hospital', 'desc': 'Locate hospitals near you on map', 'color': const Color(0xFF059669), 'bg': const Color(0xFFECFDF5)},
@@ -212,7 +242,7 @@ class SOSBottomSheet extends StatelessWidget {
                   final bg = action['bg'] as Color;
 
                   return InkWell(
-                    onTap: () => _executeAction(context, id),
+                    onTap: () => _executeAction(context, ref, id),
                     borderRadius: BorderRadius.circular(16),
                     child: Ink(
                       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
@@ -272,3 +302,183 @@ class SOSBottomSheet extends StatelessWidget {
     );
   }
 }
+
+class SOSAddEmergencyContactDialog extends ConsumerStatefulWidget {
+  final Function(String) onSaved;
+
+  const SOSAddEmergencyContactDialog({super.key, required this.onSaved});
+
+  @override
+  ConsumerState<SOSAddEmergencyContactDialog> createState() => _SOSAddEmergencyContactDialogState();
+}
+
+class _SOSAddEmergencyContactDialogState extends ConsumerState<SOSAddEmergencyContactDialog> {
+  final _phoneController = TextEditingController();
+  bool _isSaving = false;
+
+  Future<void> _handleSave() async {
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a phone number')));
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final res = await api.put('/users/profile', data: {'emergencyPhone': phone});
+      if (res.data['success'] == true) {
+        final meRes = await api.get('/auth/me');
+        if (meRes.data['success'] == true) {
+          final token = ref.read(authProvider).accessToken;
+          if (token != null) {
+            ref.read(authProvider.notifier).setAuth(meRes.data['data'], token);
+          }
+        }
+        if (mounted) {
+          Navigator.pop(context); // Close dialog
+          widget.onSaved(phone);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to save emergency contact')));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Container(
+        width: 360,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF059669), Color(0xFF047857)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
+                ),
+              ),
+              child: const Center(
+                child: Column(
+                  children: [
+                    Text('📞', style: TextStyle(fontSize: 48)),
+                    SizedBox(height: 8),
+                    Text(
+                      'Add Emergency Contact',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const Text(
+                    'Enter a phone number to save as your emergency contact.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF374151),
+                      fontWeight: FontWeight.w500,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      hintText: 'Enter phone number',
+                      prefixIcon: const Icon(Icons.phone),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFF3F4F6),
+                        padding: const EdgeInsets.all(12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: Color(0xFF6B7280),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _handleSave,
+                      style: ElevatedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        backgroundColor: const Color(0xFF059669),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: _isSaving
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : const Text(
+                                'Save & Call',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

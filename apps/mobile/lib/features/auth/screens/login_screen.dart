@@ -466,13 +466,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // Phone Button
                   OutlinedButton(
                     onPressed: () {
-                      context.push('/phone-login');
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Phone login is coming soon!')),
+                      );
                     },
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 54),
                       side: const BorderSide(color: Color(0xFFE5E7EB), width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      backgroundColor: Colors.white,
+                      backgroundColor: const Color(0xFFF9FAFB),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -481,9 +483,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         SizedBox(width: 10),
                         Flexible(
                           child: Text(
-                            'Continue with Phone',
+                            'Coming Soon',
                             style: TextStyle(
-                              color: Color(0xFF374151),
+                              color: Color(0xFF9CA3AF),
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),

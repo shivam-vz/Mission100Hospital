@@ -93,4 +93,14 @@ router.post('/checkups', authenticate, async (req: Request, res: Response, next:
   }
 });
 
+// ─── Get Health Checkups ───
+router.get('/checkups', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const checkups = await HealthCheckup.find({ user: req.user!.id }).sort({ createdAt: -1 });
+    res.json({ success: true, data: checkups });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;

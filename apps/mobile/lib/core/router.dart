@@ -17,6 +17,7 @@ import '../features/consultations/screens/booking_screen.dart';
 import '../features/records/screens/medical_records_screen.dart';
 import '../features/records/screens/prescription_screen.dart';
 import '../features/records/screens/wellness_dashboard_screen.dart';
+import '../features/dashboard/screens/checkups_screen.dart';
 import '../features/consultations/screens/video_call_screen.dart';
 import '../features/consultations/screens/ai_chat_screen.dart';
 import '../features/landing/screens/landing_screen.dart';
@@ -132,6 +133,10 @@ final router = GoRouter(
     GoRoute(
       path: '/blood_bank',
       builder: (context, state) => const BloodBankScreen(),
+    ),
+    GoRoute(
+      path: '/checkups',
+      builder: (context, state) => const CheckupsScreen(),
     ),
     GoRoute(
       path: '/support',

@@ -18,7 +18,14 @@ class ApiClient {
 
   BaseOptions _getBaseOptions() {
     const String liveApiUrl = 'https://ivory-mongoose-548300.hostingersite.com/api';
-    String baseUrl = liveApiUrl;
+
+    // Use live HTTPS URL for release/profile builds, local HTTP only for debug
+    String baseUrl;
+    if (kReleaseMode) {
+      baseUrl = liveApiUrl;
+    } else {
+      baseUrl = kIsWeb ? 'http://localhost:4000/api' : 'http://10.0.2.2:4000/api';
+    }
 
     return BaseOptions(
       baseUrl: baseUrl,
@@ -42,11 +49,18 @@ class ApiClient {
       },
       onError: (DioException e, handler) async {
         if (e.response?.statusCode == 401) {
+          // Don't try to refresh if the failing request IS the refresh endpoint
+          final isRefreshRequest = e.requestOptions.path.contains('/auth/refresh-token');
+          if (isRefreshRequest) {
+            await clearTokens();
+            return handler.next(e);
+          }
+
           // Attempt token refresh
           final prefs = await SharedPreferences.getInstance();
           final refreshToken = prefs.getString('refreshToken');
           
-          if (refreshToken != null) {
+          if (refreshToken != null && refreshToken.isNotEmpty) {
             try {
               final refreshDio = Dio(_getBaseOptions());
               final response = await refreshDio.post('/auth/refresh-token', data: {
@@ -55,7 +69,11 @@ class ApiClient {
 
               if (response.data['success'] == true) {
                 final newAccessToken = response.data['data']['accessToken'];
+                final newRefreshToken = response.data['data']['refreshToken'];
                 await prefs.setString('accessToken', newAccessToken);
+                if (newRefreshToken != null) {
+                  await prefs.setString('refreshToken', newRefreshToken);
+                }
                 
                 // Retry the original request
                 final opts = e.requestOptions;
@@ -65,7 +83,7 @@ class ApiClient {
                 return handler.resolve(retryResponse);
               }
             } catch (refreshError) {
-              // Refresh failed, clear tokens and redirect to login
+              // Refresh failed, clear tokens
               await clearTokens();
               return handler.next(e);
             }

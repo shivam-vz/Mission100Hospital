@@ -30,6 +30,27 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   String? _errorMessage;
   String? _verifyMessage;
 
+  @override
+  void initState() {
+    super.initState();
+    _otpController.addListener(() {
+      if (_otpController.text.length == 6 && !_isVerifyLoading) {
+        _handleVerifyEmail();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _otpController.dispose();
+    super.dispose();
+  }
+
   Future<void> _handleSignup() async {
     setState(() => _errorMessage = null);
     if (_firstNameController.text.isEmpty ||
@@ -70,6 +91,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             _currentStep = SignupStep.verifyEmail;
             _errorMessage = null;
           });
+          _handleSendEmailOTP();
         }
       } else {
         setState(() => _errorMessage = response.data['error'] ?? 'Could not register');
@@ -297,11 +319,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             : const Text('Verify Email', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () => context.go('/dashboard'),
-                      child: const Text('Skip for now', style: TextStyle(color: Color(0xFF6B7280), fontSize: 15, fontWeight: FontWeight.w600)),
-                    ),
+
                   ] else ...[
                   // Name Row
                   Row(

@@ -38,6 +38,10 @@ class AuthNotifier extends Notifier<AuthState> {
     );
   }
 
+  void updateUser(Map<String, dynamic> user) {
+    state = state.copyWith(user: user);
+  }
+
   void logout() {
     state = AuthState();
   }

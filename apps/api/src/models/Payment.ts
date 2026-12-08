@@ -8,6 +8,7 @@ import { Schema, model } from 'mongoose';
 const PaymentSchema = new Schema({
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     appointmentId: { type: Schema.Types.ObjectId, ref: 'Appointment', sparse: true, unique: true },
+    planName: { type: String, maxlength: 100 },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'INR', maxlength: 3 },
     status: {

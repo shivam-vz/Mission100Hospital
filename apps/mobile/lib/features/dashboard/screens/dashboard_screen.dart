@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/network/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/app_config.dart';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../consultations/screens/razorpay_native_stub.dart'
+    if (dart.library.js) '../../consultations/screens/razorpay_web.dart' as razorpay_web;
+import 'package:razorpay_flutter/razorpay_flutter.dart'
+    if (dart.library.js) '../../consultations/screens/razorpay_stub.dart';
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -20,8 +26,50 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _currentSlide = 0;
   Timer? _timer;
   List<dynamic> _featuredDoctors = [];
+  List<dynamic> _bookedCheckups = [];
   bool _isLoadingDoctors = true;
   String _currentLocationText = 'Locating...';
+  
+  Razorpay? _razorpay;
+  String? _pendingPlanOrderId;
+
+  // ─── Search & Filter State ───
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _filterSpecialty;
+  double? _filterMinRating;
+  String? _filterConsultationType;
+  int? _filterMinExperience;
+  bool get _hasActiveFilters =>
+      _filterSpecialty != null ||
+      _filterMinRating != null ||
+      _filterConsultationType != null ||
+      _filterMinExperience != null;
+
+  List<dynamic> get _filteredDoctors {
+    final q = (_searchQuery.isEmpty) ? '' : _searchQuery.toLowerCase();
+    return _featuredDoctors.where((doc) {
+      final profile = ((doc['user'] as Map?)?['profile'] as Map?) ?? {};
+      final firstName = '${profile['firstName'] ?? ''}'.toLowerCase();
+      final lastName = '${profile['lastName'] ?? ''}'.toLowerCase();
+      final specialty = '${doc['specialization'] ?? doc['specialty'] ?? ''}'.toLowerCase();
+      final rating = double.tryParse('${doc['rating'] ?? 0}') ?? 0.0;
+      final experience = (doc['experience'] as num?)?.toInt() ?? 0;
+
+      if (q.isNotEmpty) {
+        final tagsList = doc['specialties'] as List?;
+        final tags = tagsList?.map((e) => '$e'.toLowerCase()).join(' ') ?? '';
+        if (!firstName.contains(q) && !lastName.contains(q) &&
+            !specialty.contains(q) && !tags.contains(q)) {
+          return false;
+        }
+      }
+      if (_filterSpecialty != null && !specialty.contains(_filterSpecialty!.toLowerCase())) return false;
+      if (_filterMinRating != null && rating < _filterMinRating!) return false;
+      if (_filterMinExperience != null && experience < _filterMinExperience!) return false;
+      return true;
+    }).toList();
+  }
 
   // Daily Vitals & Tracker State
   int _waterCups = 0;
@@ -67,6 +115,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _fetchCurrentLocation();
     _fetchFeaturedDoctors();
     _fetchUpcomingAppointment();
+    _fetchBookedCheckups();
+    _setupRazorpay();
     _timer = Timer.periodic(const Duration(seconds: 4), (Timer timer) {
       if (_currentSlide < _heroSlides.length - 1) {
         _currentSlide++;
@@ -82,6 +132,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
     });
   }
+
+  void _setupRazorpay() {
+    if (!kIsWeb) {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+    }
+  }
+
+
 
   static const Map<String, String> _doctorAssets = {
     'souvik':   'assets/souvik.jpeg',
@@ -130,12 +191,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (response.statusCode == 200) {
         final address = response.data['address'];
         if (address != null) {
-          final city = address['city'] ?? address['town'] ?? address['village'] ?? address['county'] ?? 'Unknown';
-          final state = address['state'] ?? '';
+          final state = address['state']?.trim() ?? '';
+          // Walk through fields from most-specific to least, preferring anything != state
+          String? city;
+          for (final field in ['city_district', 'county', 'suburb', 'city', 'town', 'village']) {
+            final val = (address[field] as String?)?.trim();
+            if (val != null && val.isNotEmpty) {
+              city = val;
+              if (val.toLowerCase() != state.toLowerCase()) break; // found something more specific
+            }
+          }
+          city ??= 'Unknown';
           if (mounted) {
             setState(() {
-              _currentLocationText = '$city, $state'.trim();
-              if (_currentLocationText.endsWith(',')) _currentLocationText = _currentLocationText.substring(0, _currentLocationText.length - 1);
+              if (state.isNotEmpty && city!.toLowerCase() != state.toLowerCase()) {
+                _currentLocationText = '$city, $state';
+              } else {
+                _currentLocationText = city!;
+              }
             });
           }
         }
@@ -324,12 +397,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ];
 
       if (mounted) {
-        setState(() => _featuredDoctors = loadedDocs);
+        setState(() {
+          _featuredDoctors = loadedDocs;
+          _isLoadingDoctors = false;
+        });
       }
     } catch (e) {
-      debugPrint('Failed to fetch featured doctors: $e');
-    } finally {
+      debugPrint('Error fetching doctors: $e');
       if (mounted) setState(() => _isLoadingDoctors = false);
+    }
+  }
+
+  Future<void> _fetchBookedCheckups() async {
+    try {
+      final res = await ApiClient().dio.get('/health/checkups');
+      if (res.data['success'] == true) {
+        if (mounted) {
+          setState(() {
+            _bookedCheckups = res.data['data'] ?? [];
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching checkups: $e');
     }
   }
 
@@ -337,14 +427,245 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void dispose() {
     _timer?.cancel();
     _pageController.dispose();
+    _searchController.dispose();
+    if (!kIsWeb) {
+      _razorpay?.clear();
+    }
     super.dispose();
+  }
+
+  void _showFilterSheet(BuildContext context) {
+    String? tempSpecialty = _filterSpecialty;
+    double? tempMinRating = _filterMinRating;
+    String? tempConsultationType = _filterConsultationType;
+    int? tempMinExperience = _filterMinExperience;
+
+    final specialties = [
+      'General Physician', 'Nutritionist', 'Homeopathic', 'Yoga & Wellness',
+      'Fitness Coach', 'Dietitian',
+    ];
+    final ratings = [4.5, 4.7, 4.9];
+    final experiences = [3, 5, 8];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                width: 40, height: 4,
+                margin: const EdgeInsets.only(top: 12, bottom: 20),
+                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Filter Doctors', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                    TextButton(
+                      onPressed: () {
+                        setModalState(() {
+                          tempSpecialty = null;
+                          tempMinRating = null;
+                          tempConsultationType = null;
+                          tempMinExperience = null;
+                        });
+                      },
+                      child: const Text('Clear All', style: TextStyle(color: Color(0xFF4F46E5), fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Specialty ──
+                      const Text('Specialty', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: specialties.map((s) {
+                          final isSelected = tempSpecialty == s;
+                          return GestureDetector(
+                            onTap: () => setModalState(() => tempSpecialty = isSelected ? null : s),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? const Color(0xFF4F46E5) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isSelected ? const Color(0xFF4F46E5) : Colors.transparent,
+                                ),
+                              ),
+                              child: Text(s,
+                                style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600,
+                                  color: isSelected ? Colors.white : const Color(0xFF475569),
+                                )),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Minimum Rating ──
+                      const Text('Minimum Rating', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: ratings.map((r) {
+                          final isSelected = tempMinRating == r;
+                          return GestureDetector(
+                            onTap: () => setModalState(() => tempMinRating = isSelected ? null : r),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? const Color(0xFF10B981) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.star_rounded, size: 16,
+                                    color: isSelected ? Colors.white : const Color(0xFFF59E0B)),
+                                  const SizedBox(width: 4),
+                                  Text('$r+', style: TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w700,
+                                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                                  )),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Consultation Type ──
+                      const Text('Consultation Type', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: ['Online', 'In-Person'].map((type) {
+                          final isSelected = tempConsultationType == type;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: GestureDetector(
+                              onTap: () => setModalState(() => tempConsultationType = isSelected ? null : type),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      type == 'Online' ? Icons.videocam_rounded : Icons.local_hospital_rounded,
+                                      size: 16,
+                                      color: isSelected ? Colors.white : const Color(0xFF475569),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(type, style: TextStyle(
+                                      fontSize: 13, fontWeight: FontWeight.w600,
+                                      color: isSelected ? Colors.white : const Color(0xFF475569),
+                                    )),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Minimum Experience ──
+                      const Text('Minimum Experience', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: experiences.map((e) {
+                          final isSelected = tempMinExperience == e;
+                          return GestureDetector(
+                            onTap: () => setModalState(() => tempMinExperience = isSelected ? null : e),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? const Color(0xFF8B5CF6) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text('$e+ yrs', style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700,
+                                color: isSelected ? Colors.white : const Color(0xFF475569),
+                              )),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 28),
+                    ],
+                  ),
+                ),
+              ),
+              // Apply button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _filterSpecialty = tempSpecialty;
+                        _filterMinRating = tempMinRating;
+                        _filterConsultationType = tempConsultationType;
+                        _filterMinExperience = tempMinExperience;
+                      });
+                      Navigator.pop(ctx);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4F46E5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      'Apply Filters${_hasActiveFilters || tempSpecialty != null || tempMinRating != null || tempConsultationType != null || tempMinExperience != null ? '' : ''}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final String firstName = authState.user?['profile']?['firstName'] ?? 'Guest';
-    final String? avatarUrl = authState.user?['avatarUrl'];
+    final String? avatarUrl = authState.user?['profile']?['avatarUrl'] as String?;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -373,8 +694,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             Text(_currentLocationText, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF111827))),
                           ],
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.keyboard_arrow_down, size: 18),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -397,7 +716,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 2)),
                                 ],
                                 image: avatarUrl != null
-                                    ? DecorationImage(image: NetworkImage(avatarUrl!), fit: BoxFit.cover)
+                                    ? DecorationImage(
+                                        image: avatarUrl!.startsWith('data:image')
+                                            ? MemoryImage(base64Decode(avatarUrl!.split(',').last)) as ImageProvider
+                                            : NetworkImage(avatarUrl!),
+                                        fit: BoxFit.cover,
+                                      )
                                     : null,
                               ),
                               child: avatarUrl == null
@@ -496,25 +820,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: TextField(
-                              onSubmitted: (val) {
-                                if (val.trim().isNotEmpty) {
-                                  context.push('/doctors'); // Real app would pass state
-                                }
-                              },
+                              controller: _searchController,
+                              onChanged: (val) => setState(() => _searchQuery = val.trim()),
                               decoration: const InputDecoration(
-                                hintText: 'Search doctors, clinics, specialties...',
+                                hintText: 'Search doctors, specialties...',
                                 hintStyle: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF), fontWeight: FontWeight.w500),
                                 border: InputBorder.none,
                               ),
                             ),
                           ),
+                          if ((_searchQuery).isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              child: const Icon(Icons.close, color: Color(0xFF9CA3AF), size: 18),
+                            ),
                           Container(
                             width: 1,
                             height: 24,
                             color: const Color(0xFFE2E8F0),
                             margin: const EdgeInsets.symmetric(horizontal: 12),
                           ),
-                          const Icon(Icons.tune, color: Color(0xFF4F46E5), size: 20),
+                          GestureDetector(
+                            onTap: () => _showFilterSheet(context),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Icon(Icons.tune, color: Color(0xFF4F46E5), size: 20),
+                                if (_hasActiveFilters)
+                                  Positioned(
+                                    top: -4, right: -4,
+                                    child: Container(
+                                      width: 8, height: 8,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEF4444),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1030,23 +1378,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   child: Center(child: Text('No featured doctors available.', style: TextStyle(color: Colors.grey))),
                 )
               else
-                SizedBox(
-                  height: 350, // Increased height to fit full descriptions
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    itemCount: _featuredDoctors.length,
-                    itemBuilder: (context, index) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 16.0),
-                        child: SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.8,
-                          child: _buildFeaturedDoctorCard(context, _featuredDoctors[index]),
-                        ),
-                      );
-                    },
+                if (_filteredDoctors.isEmpty && ((_searchQuery).isNotEmpty || _hasActiveFilters))
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.search_off_rounded, size: 48, color: Colors.grey.shade300),
+                          const SizedBox(height: 12),
+                          Text('No doctors match your filters', style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _filterSpecialty = null;
+                                _filterMinRating = null;
+                                _filterConsultationType = null;
+                                _filterMinExperience = null;
+                              });
+                            },
+                            child: const Text('Clear all filters', style: TextStyle(color: Color(0xFF4F46E5))),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 350,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      itemCount: _filteredDoctors.length,
+                      itemBuilder: (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 16.0),
+                          child: SizedBox(
+                            width: MediaQuery.of(context).size.width * 0.8,
+                            child: _buildFeaturedDoctorCard(context, _filteredDoctors[index]),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
               const SizedBox(height: 16),
             ],
           ),
@@ -1397,40 +1773,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          title: Text('Subscribe to $title', style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor)),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Plan Price: $price', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text('Rate: $perDayText', style: const TextStyle(color: Colors.grey)),
-                              const SizedBox(height: 12),
-                              const Text('Includes complete preventive healthcare, doctor visits at home, lab tests, and 24/7 medical coordinator support.'),
-                              const SizedBox(height: 16),
-                              const Text('Call Support to Confirm:', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                              const Text('+91 9220620209', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal)),
-                            ],
-                          ),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('🎉 $title Subscription Request Sent! Our medical team will reach out shortly.')),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
-                              child: const Text('CONFIRM MEMBERSHIP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                      );
+                      final priceNumeric = int.parse(price.replaceAll(RegExp(r'[^0-9]'), ''));
+                      _showSubscriptionForm(title, priceNumeric, primaryColor);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryColor,
@@ -1922,20 +2266,52 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        SizedBox(
-                          height: 36,
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () => _showHealthCheckupBookingForm(context, area['title']!),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              elevation: 2,
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: const Text('Book Checkup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final index = _bookedCheckups.indexWhere(
+                              (checkup) => checkup != null && checkup['focusArea'] == area['title'],
+                            );
+                            final matchedCheckup = index != -1 ? _bookedCheckups[index] : null;
+
+                            if (matchedCheckup != null) {
+                              final status = matchedCheckup['status'] ?? 'PENDING';
+                              Color statusColor;
+                              switch (status.toUpperCase()) {
+                                case 'PENDING': statusColor = const Color(0xFFF59E0B); break;
+                                case 'REVIEWED': statusColor = const Color(0xFF10B981); break;
+                                case 'CANCELLED': statusColor = const Color(0xFFEF4444); break;
+                                default: statusColor = const Color(0xFF6B7280);
+                              }
+
+                              return Container(
+                                height: 36,
+                                width: double.infinity,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: statusColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: statusColor.withOpacity(0.5)),
+                                ),
+                                child: Text('Status: $status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: statusColor)),
+                              );
+                            }
+
+                            return SizedBox(
+                              height: 36,
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () => _showHealthCheckupBookingForm(context, area['title']!),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF10B981),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  elevation: 2,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                child: const Text('Book Checkup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1987,6 +2363,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void _showHealthCheckupBookingForm(BuildContext context, String focusAreaTitle) {
     final dateController = TextEditingController();
     final symptomsController = TextEditingController();
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final addressController = TextEditingController();
+    final dobController = TextEditingController();
 
     showModalBottomSheet(
       context: context,
@@ -2008,9 +2388,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 left: 24,
                 right: 24,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2032,6 +2413,76 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Text('For: $focusAreaTitle', style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                   const SizedBox(height: 24),
+                  
+                  const Text('Full Name', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: nameController,
+                    decoration: InputDecoration(
+                      hintText: 'Enter patient name',
+                      prefixIcon: const Icon(Icons.person_outline, color: Color(0xFF10B981)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  const Text('Phone Number', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      hintText: 'Enter phone number',
+                      prefixIcon: const Icon(Icons.phone_outlined, color: Color(0xFF10B981)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  const Text('Date of Birth', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: dobController,
+                    readOnly: true,
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now().subtract(const Duration(days: 365 * 20)),
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        dobController.text = "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Select Date of Birth',
+                      prefixIcon: const Icon(Icons.cake_outlined, color: Color(0xFF10B981)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  const Text('Address', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: addressController,
+                    decoration: InputDecoration(
+                      hintText: 'Enter full address',
+                      prefixIcon: const Icon(Icons.home_outlined, color: Color(0xFF10B981)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
                   const Text('Preferred Date', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
                   const SizedBox(height: 8),
                   TextField(
@@ -2089,10 +2540,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               'focusArea': focusAreaTitle,
                               'preferredDate': dateController.text.trim(),
                               'symptoms': symptomsController.text.trim(),
+                              'patientName': nameController.text.trim(),
+                              'patientPhone': phoneController.text.trim(),
+                              'patientDob': dobController.text.trim(),
+                              'patientAddress': addressController.text.trim(),
                             },
                           );
                           
                           if (context.mounted) {
+                            _fetchBookedCheckups();
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -2127,6 +2583,235 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ],
               ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+  void _onPaymentSuccess(PaymentSuccessResponse response) async {
+    try {
+      final verifyRes = await ApiClient().dio.post('/payments/verify-subscription', data: {
+        'razorpayOrderId': response.orderId ?? _pendingPlanOrderId,
+        'razorpayPaymentId': response.paymentId,
+        'razorpaySignature': response.signature,
+      });
+
+      if (verifyRes.data['success'] == true) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded, color: Colors.white),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Subscription Activated Successfully!', style: TextStyle(fontWeight: FontWeight.bold))),
+                ],
+              ),
+              backgroundColor: const Color(0xFF10B981),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+        }
+      } else {
+        throw Exception('Payment verification failed');
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Verification Failed. Contact Support.'), backgroundColor: Colors.red));
+    }
+  }
+
+  void _onPaymentError(PaymentFailureResponse response) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment cancelled or failed.'), backgroundColor: Colors.red));
+    }
+  }
+
+  void _onExternalWallet(ExternalWalletResponse response) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('External Wallet Selected: ${response.walletName}')));
+    }
+  }
+
+  void _showSubscriptionForm(String planTitle, int priceNumeric, Color primaryColor) {
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final emailController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        bool isProcessing = false;
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              margin: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              padding: const EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Subscribe to $planTitle', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: primaryColor)),
+                              const SizedBox(height: 4),
+                              Text('Amount to Pay: ₹$priceNumeric', style: const TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    const Text('Subscriber Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: nameController,
+                      decoration: InputDecoration(labelText: 'Full Name', prefixIcon: const Icon(Icons.person_outline), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16))),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(labelText: 'Phone Number', prefixIcon: const Icon(Icons.phone_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16))),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(labelText: 'Email Address (For Invoice)', prefixIcon: const Icon(Icons.email_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16))),
+                    ),
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: isProcessing ? null : () async {
+                          if (nameController.text.trim().isEmpty || phoneController.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill all required fields.')));
+                            return;
+                          }
+
+                          setModalState(() => isProcessing = true);
+
+                          try {
+                            final orderRes = await ApiClient().dio.post(
+                              '/payments/create-subscription-order',
+                              data: {
+                                'planName': planTitle,
+                                'amount': priceNumeric,
+                                'currency': 'INR',
+                              },
+                            );
+
+                            final orderData = orderRes.data['data'];
+                            final orderId = orderData['razorpayOrderId'];
+                            final keyId = orderData['keyId'] ?? 'rzp_live_T4v3QB7PdhCdqD';
+                            _pendingPlanOrderId = orderId;
+
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                            }
+
+                            final options = {
+                              'key': keyId,
+                              'amount': orderData['amount'],
+                              'currency': 'INR',
+                              'name': 'Mission100 Hospital',
+                              'description': '$planTitle Subscription',
+                              'order_id': orderId,
+                              'prefill': {
+                                'name': nameController.text.trim(),
+                                'contact': phoneController.text.trim(),
+                                'email': emailController.text.trim(),
+                              },
+                              'theme': {
+                                'color': '#${primaryColor.value.toRadixString(16).substring(2)}',
+                              },
+                            };
+
+                            if (kIsWeb) {
+                              razorpay_web.openRazorpayWeb(
+                                options: options,
+                                onSuccess: (paymentId, webOrderId, signature) async {
+                                  try {
+                                    final verifyRes = await ApiClient().dio.post('/payments/verify-subscription', data: {
+                                      'razorpayOrderId': webOrderId,
+                                      'razorpayPaymentId': paymentId,
+                                      'razorpaySignature': signature,
+                                    });
+                                    if (verifyRes.data['success'] == true) {
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Row(
+                                              children: [
+                                                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                                                const SizedBox(width: 12),
+                                                const Expanded(child: Text('Subscription Activated Successfully!', style: TextStyle(fontWeight: FontWeight.bold))),
+                                              ],
+                                            ),
+                                            backgroundColor: const Color(0xFF10B981),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          ),
+                                        );
+                                      }
+                                    } else {
+                                      throw Exception('Payment verification failed');
+                                    }
+                                  } catch (e) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Verification Failed. Contact Support.'), backgroundColor: Colors.red));
+                                  }
+                                },
+                                onFailure: (reason) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment cancelled or failed.'), backgroundColor: Colors.red));
+                                  }
+                                },
+                              );
+                            } else {
+                              _razorpay!.open(options);
+                            }
+
+                          } catch (e) {
+                            if (context.mounted) {
+                              setModalState(() => isProcessing = false);
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to initiate payment. Please try again.'), backgroundColor: Colors.red));
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryColor,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: isProcessing 
+                            ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Text('Proceed to Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
           },
         );
@@ -2134,3 +2819,4 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 }
+

@@ -97,7 +97,9 @@ router.post('/verify', authenticate, validate(verifyPaymentSchema), async (req: 
     const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
     // Verify signature using Razorpay secret
-    if (env.razorpayKeySecret) {
+    // Skip signature check for mock orders (development/fallback mode)
+    const isMockOrder = razorpayOrderId?.startsWith('mock_order_');
+    if (env.razorpayKeySecret && !isMockOrder) {
       const body = razorpayOrderId + '|' + razorpayPaymentId;
       const expectedSignature = crypto
         .createHmac('sha256', env.razorpayKeySecret)
@@ -106,6 +108,7 @@ router.post('/verify', authenticate, validate(verifyPaymentSchema), async (req: 
 
       if (expectedSignature !== razorpaySignature) {
         logger.warn(`❌ Signature mismatch for order ${razorpayOrderId}`);
+        logger.warn(`Expected: ${expectedSignature}, Got: ${razorpaySignature}`);
         res.status(400).json({ success: false, error: 'Payment verification failed. Invalid signature.' });
         return;
       }
@@ -149,6 +152,136 @@ router.post('/verify', authenticate, validate(verifyPaymentSchema), async (req: 
 
     logger.info(`✅ Payment verified: ${razorpayPaymentId} for order ${razorpayOrderId}`);
     res.json({ success: true, data: payment, message: 'Payment verified successfully.' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+import { createSubscriptionPaymentSchema, verifySubscriptionPaymentSchema } from '@mission100/validation';
+
+// ─── Create Subscription Order (Razorpay) ───
+router.post('/create-subscription-order', authenticate, validate(createSubscriptionPaymentSchema), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { planName, amount, currency = 'INR' } = req.body;
+
+    let razorpayOrderId = '';
+    let razorpayOrder: any = null;
+
+    if (env.razorpayKeyId && env.razorpayKeySecret) {
+      try {
+        const rzp = new Razorpay({
+          key_id: env.razorpayKeyId,
+          key_secret: env.razorpayKeySecret,
+        });
+
+        razorpayOrder = await rzp.orders.create({
+          amount: Math.round(amount * 100), // Razorpay uses paise
+          currency,
+          receipt: `sub_${Date.now().toString().slice(-8)}`,
+          notes: {
+            planName,
+            userId: req.user!.id,
+          },
+        });
+
+        razorpayOrderId = razorpayOrder.id;
+        logger.info(`✅ Razorpay subscription order created: ${razorpayOrderId} for ₹${amount}`);
+      } catch (error: any) {
+        const errMsg = error?.error?.description || error?.message || JSON.stringify(error);
+        logger.error(`Razorpay subscription order creation failed: ${errMsg}`);
+        if (env.nodeEnv === 'development') {
+          razorpayOrderId = `mock_order_${Date.now()}`;
+          logger.warn(`⚠️  Falling back to mock order: ${razorpayOrderId}`);
+        } else {
+          res.status(502).json({ success: false, error: 'Payment gateway unavailable.' });
+          return;
+        }
+      }
+    } else {
+      razorpayOrderId = `mock_order_${Date.now()}`;
+      logger.info(`⚠️  Mock subscription order created: ${razorpayOrderId}`);
+    }
+
+    const payment = await Payment.create({
+      userId: req.user!.id,
+      planName,
+      amount,
+      currency,
+      status: 'PENDING',
+      razorpayOrderId,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        payment,
+        razorpayOrderId,
+        keyId: env.razorpayKeyId,
+        razorpayKeyId: env.razorpayKeyId,
+        amount: Math.round(amount * 100),
+        currency,
+        prefill: {
+          email: req.user!.email,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Verify Subscription Payment ───
+router.post('/verify-subscription', authenticate, validate(verifySubscriptionPaymentSchema), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+
+    const isMockSubOrder = razorpayOrderId?.startsWith('mock_order_');
+    if (env.razorpayKeySecret && !isMockSubOrder) {
+      const body = razorpayOrderId + '|' + razorpayPaymentId;
+      const expectedSignature = crypto
+        .createHmac('sha256', env.razorpayKeySecret)
+        .update(body)
+        .digest('hex');
+
+      if (expectedSignature !== razorpaySignature) {
+        logger.warn(`❌ Subscription signature mismatch for order ${razorpayOrderId}`);
+        logger.warn(`Expected: ${expectedSignature}, Got: ${razorpaySignature}`);
+        res.status(400).json({ success: false, error: 'Payment verification failed. Invalid signature.' });
+        return;
+      }
+    }
+
+    const payment = await Payment.findOneAndUpdate(
+      { razorpayOrderId },
+      {
+        status: 'COMPLETED',
+        razorpayPaymentId,
+        razorpaySignature,
+        method: 'UPI',
+      },
+      { new: true }
+    );
+
+    if (!payment) {
+      res.status(404).json({ success: false, error: 'Payment not found.' });
+      return;
+    }
+
+    try {
+      await firebaseService.sendPushToUser(req.user!.id, {
+        title: 'Subscription Activated',
+        body: `Your payment of ₹${payment.amount} has been confirmed. Your ${payment.planName} is now active.`,
+        payload: {
+          type: 'SUBSCRIPTION_ACTIVATION',
+          paymentId: payment._id.toString(),
+        },
+      });
+    } catch (pushErr) {
+      logger.warn('Failed to send subscription push notification:', pushErr);
+    }
+
+    logger.info(`✅ Subscription payment verified: ${razorpayPaymentId} for order ${razorpayOrderId}`);
+    res.json({ success: true, data: payment, message: 'Subscription payment verified successfully.' });
   } catch (error) {
     next(error);
   }

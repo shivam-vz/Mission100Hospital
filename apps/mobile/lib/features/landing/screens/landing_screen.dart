@@ -621,7 +621,48 @@ class LandingScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) {
+                            return AlertDialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              contentPadding: const EdgeInsets.all(24),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(area['icon']!, style: const TextStyle(fontSize: 48)),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    area['title']!, 
+                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF047857)), 
+                                    textAlign: TextAlign.center
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    area['desc']!, 
+                                    style: const TextStyle(fontSize: 14, color: Color(0xFF64748B), height: 1.5), 
+                                    textAlign: TextAlign.center
+                                  ),
+                                  const SizedBox(height: 24),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF10B981),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        padding: const EdgeInsets.symmetric(vertical: 12),
+                                      ),
+                                      child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF10B981), width: 1),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

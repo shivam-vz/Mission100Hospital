@@ -46,6 +46,7 @@ apps/api/prisma/migrations/
 *.key
 *.mobileprovision
 *.orig.*
+*.aab
 
 # Misc
 *.tsbuildinfo

@@ -259,6 +259,18 @@ export const verifyPaymentSchema = z.object({
   appointmentId: z.string().optional(),
 });
 
+export const createSubscriptionPaymentSchema = z.object({
+  planName: z.string().min(1),
+  amount: z.number().positive(),
+  currency: z.string().default('INR'),
+});
+
+export const verifySubscriptionPaymentSchema = z.object({
+  razorpayOrderId: z.string(),
+  razorpayPaymentId: z.string(),
+  razorpaySignature: z.string(),
+});
+
 // ─── Notification Schemas ───
 export const sendNotificationSchema = z.object({
   userId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID format').optional(),
@@ -352,6 +364,8 @@ export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
 export type CreatePrescriptionInput = z.infer<typeof createPrescriptionSchema>;
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 export type VerifyPaymentInput = z.infer<typeof verifyPaymentSchema>;
+export type CreateSubscriptionPaymentInput = z.infer<typeof createSubscriptionPaymentSchema>;
+export type VerifySubscriptionPaymentInput = z.infer<typeof verifySubscriptionPaymentSchema>;
 export type DoctorSearchInput = z.infer<typeof doctorSearchSchema>;
 export type AIChatInput = z.infer<typeof aiChatSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;
